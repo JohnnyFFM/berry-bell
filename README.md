@@ -6,7 +6,7 @@ A quick 3D reaction game for small children, for one to four players on one tabl
 
 It can be installed as an app from the browser menu ("Install" / "Add to Home Screen") and then runs fullscreen and offline.
 
-- Two ways to play: **Two the same** (ring when two open plates show the same fruit; from about four years) and **Exactly five** (ring when exactly five of one fruit lie on the table; for children who can count and add a little)
+- Ring when exactly five of one fruit lie on the table, counted over all open plates
 - Every animal is a child, the computer, or not playing. Two children can sit side by side or face to face; every finger counts on its own, so both can tap at the same moment
 - Nobody drops out: a right ring wins all open plates, a wrong one costs a single plate and a short rest. Whoever has collected the most plates when the stacks are empty wins
 - After a few seconds the matching fruit starts to hop, so the youngest get their chance (can be switched off)

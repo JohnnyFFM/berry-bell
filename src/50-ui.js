@@ -15,9 +15,6 @@ function openSetup(){
   ANIMALS.forEach((a,i)=>{const b=document.createElement('button');b.className='seat';b.style.setProperty('--c',a.c);
     const up=()=>{const s=SAVE.seats[i];b.classList.toggle('on',s>0);b.innerHTML='<span class="e">'+a.e+'</span><span class="st">'+(s===2?'🧒':s===1?'🤖':'💤')+'</span>'+T.names[i];};
     b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
-  const ms=$('uModes');ms.innerHTML='';
-  [['twin','🍓<i>=</i>🍓'],['five','🍋🍋🍋🍋🍋']].forEach((m,i)=>{const b=document.createElement('button');b.className='mode'+(SAVE.mode===m[0]?' on':'');b.innerHTML='<span class="pic">'+m[1]+'</span>'+T.modes[i];
-    b.addEventListener('click',()=>{initAudio();SAVE.mode=m[0];persist();sfx('seat',i+1);for(const c of ms.children)c.classList.toggle('on',c===b);VO.say('r_'+m[0],0);});ms.append(b);});
   VO.say('s0',0);
 }
 function startGame(){

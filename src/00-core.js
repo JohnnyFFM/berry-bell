@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.1.2',BUILT='2026-11-29 10:17 UTC';
+const VERSION='0.1.3',BUILT='2026-11-29 11:10 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -8,10 +8,10 @@ const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3),easeIO=t=>{t=clamp(t,0,1);return t
 const ANDROID=/Android/i.test(navigator.userAgent);
 
 /* ---------- saved state ----------
-   seats: one entry per animal, 0 not playing, 1 computer, 2 child. mode twin|five. len 0..2 game length. cpu 0..2 how quick the computer rings.
+   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. cpu 0..2 how quick the computer rings.
    side: two children sit next to each other (true) or across the table (false). hint: matching fruit wiggles after a while. */
 const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('berryBell1')||'{}')||{};}catch(e){}
-  return Object.assign({seats:[2,1,0,0],mode:'twin',len:1,cpu:0,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);})();
+  return Object.assign({seats:[2,1,0,0],len:1,cpu:0,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);})();
 const persist=()=>{try{localStorage.setItem('berryBell1',JSON.stringify(SAVE));}catch(e){}};
 const LANG=(()=>{const q=(location.search.match(/[?&]lang=([a-z]{2})/)||[])[1];
   for(const l of [q,SAVE.lang].concat(navigator.languages||[navigator.language||'en'])){const c=String(l||'').slice(0,2).toLowerCase();if(c==='en'||c==='de')return c;}return 'en';})();

@@ -8,7 +8,7 @@ const SLOT={S:0,N:PI,E:PI/2,W:-PI/2,SW:-.72,SE:.72,NE:PI-.72,NW:PI+.72};
 const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:[0,0,['S','N'],['S','N','E'],['S','N','E','W']]};
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
-const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'twin',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
+const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
 
@@ -25,16 +25,16 @@ function newGame(demo){
   const seats=demo?[1,1,1,1]:SAVE.seats,list=[];
   seats.forEach((s,i)=>{if(s===2)list.push({ai:i,human:true});});seats.forEach((s,i)=>{if(s===1)list.push({ai:i,human:false});});
   const n=list.length,humans=list.filter(p=>p.human).length,lay=SEATING[(humans===1||(humans===2&&!SAVE.side))?'opp':'side'][n];
-  G.mode=SAVE.mode;const per=RULES.PER[demo?1:SAVE.len];
+  G.mode='five';const per=RULES.PER[demo?1:SAVE.len];
   list.forEach((p,k)=>{
     const a=SLOT[lay[k]],col=ANIMALS[p.ai].c;
-    Object.assign(p,{a,stack:[],sm:[],open:null,top:null,pileN:0,score:0,lock:0,ringAt:0,flipAt:0,pS:seatPos(a,3.7,-1.75),pO:seatPos(a,2.35,0),pB:seatPos(a,3.9,1.5),pA:seatPos(a,6.75,0)});
+    Object.assign(p,{a,stack:[],sm:[],open:null,top:null,pileN:0,score:0,lock:0,ringAt:0,flipAt:0,pS:seatPos(a,3.95,-1.9),pO:seatPos(a,2.45,0),pB:seatPos(a,4.2,1.65),pA:seatPos(a,7.2,0)});
     p.an=makeAnimal(p.ai);p.an.g.position.copy(p.pA);p.an.g.rotation.y=a+PI;GG.add(p.an.g);
     p.sh=makeShroom(col);p.sh.g.position.copy(p.pB);GG.add(p.sh.g);
     p.mark=makeMark(col);p.mark.position.x=p.pS.x;p.mark.position.z=p.pS.z;GG.add(p.mark);
     const sp=makeSpot();sp.position.x=p.pO.x;sp.position.z=p.pO.z;GG.add(sp);
     p.badge=document.createElement('div');p.badge.className='badge';p.badge.style.setProperty('--c',col);p.badge.innerHTML='<span>'+ANIMALS[p.ai].e+'</span><b>0</b>';
-    p.flip=p.human&&Math.cos(a)<-.2;p.bp=seatPos(a,6.9,1.75);$('seats').append(p.badge);
+    p.flip=p.human&&Math.cos(a)<-.2;p.bp=seatPos(a,7.35,1.75);$('seats').append(p.badge);
   });
   /* play goes clockwise as seen from above */
   list.sort((p,q)=>((q.a+PI*2)%(PI*2))-((p.a+PI*2)%(PI*2)));
@@ -138,7 +138,7 @@ function overlayUpdate(T){
 function tapAt(x,y){
   if(!G.on||G.demo||G.paused||G.phase==='end')return;
   let best=null,bd=1e9;
-  G.players.forEach((p,i)=>{if(!p.human)return;for(const t of [[p.pS,'s'],[p.pB,'b']]){const c=toScreen(t[0].x,.3,t[0].z),e=toScreen(t[0].x+1.45,.3,t[0].z),r=Math.max(38,Math.hypot(e.x-c.x,e.y-c.y)),d=Math.hypot(x-c.x,y-c.y);if(d<r&&d<bd){bd=d;best=[p,t[1],i];}}});
+  G.players.forEach((p,i)=>{if(!p.human)return;for(const t of [[p.pS,'s'],[p.pB,'b']]){const c=toScreen(t[0].x,.3,t[0].z),e=toScreen(t[0].x+1.6,.3,t[0].z),r=Math.max(38,Math.hypot(e.x-c.x,e.y-c.y)),d=Math.hypot(x-c.x,y-c.y);if(d<r&&d<bd){bd=d;best=[p,t[1],i];}}});
   if(!best)return;const p=best[0];
   if(best[1]==='b')ring(p);else if(best[2]===G.turn&&G.phase==='play'){if(!G.flipping)flip(p);}else if(G.phase==='play')sfx('no');
 }
