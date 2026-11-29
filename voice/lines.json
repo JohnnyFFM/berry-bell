@@ -1,0 +1,206 @@
+{
+ "en": {
+  "t0": [
+   "Berry Bell! The speedy fruit and bell game.",
+   "nar"
+  ],
+  "s0": [
+   "Who is playing? Tap the animals.",
+   "nar"
+  ],
+  "r_twin": [
+   "Take turns and flip your plates. Can you see the same fruit twice? Then quickly smack your mushroom!",
+   "nar"
+  ],
+  "r_five": [
+   "Take turns and flip your plates. Are there exactly five of one fruit on the table? Then quickly smack your mushroom!",
+   "nar"
+  ],
+  "u0": [
+   "Fox, it is your turn! Tap your stack.",
+   "nar"
+  ],
+  "u1": [
+   "Frog, it is your turn! Tap your stack.",
+   "nar"
+  ],
+  "u2": [
+   "Piggy, it is your turn! Tap your stack.",
+   "nar"
+  ],
+  "u3": [
+   "Birdie, it is your turn! Tap your stack.",
+   "nar"
+  ],
+  "y0": [
+   "Right! The fox gets all the plates.",
+   "nar"
+  ],
+  "y1": [
+   "Right! The frog gets all the plates.",
+   "nar"
+  ],
+  "y2": [
+   "Right! The piggy gets all the plates.",
+   "nar"
+  ],
+  "y3": [
+   "Right! The birdie gets all the plates.",
+   "nar"
+  ],
+  "g0": [
+   "Super!",
+   "nar"
+  ],
+  "g1": [
+   "Well spotted!",
+   "nar"
+  ],
+  "g2": [
+   "Great ringing!",
+   "nar"
+  ],
+  "x0": [
+   "Oops, that was too early!",
+   "nar"
+  ],
+  "x1": [
+   "Not yet! Look closely.",
+   "nar"
+  ],
+  "h_twin": [
+   "Look closely. Two of them are the same!",
+   "nar"
+  ],
+  "h_five": [
+   "Look closely. There are exactly five!",
+   "nar"
+  ],
+  "e0": [
+   "All the plates are flipped.",
+   "nar"
+  ],
+  "w0": [
+   "The fox wins! Congratulations!",
+   "nar"
+  ],
+  "w1": [
+   "The frog wins! Congratulations!",
+   "nar"
+  ],
+  "w2": [
+   "The piggy wins! Congratulations!",
+   "nar"
+  ],
+  "w3": [
+   "The birdie wins! Congratulations!",
+   "nar"
+  ],
+  "wt": [
+   "It is a draw! You were all brilliant.",
+   "nar"
+  ]
+ },
+ "de": {
+  "t0": [
+   "Berry Bell! Das flinke Früchte-Glockenspiel.",
+   "nar"
+  ],
+  "s0": [
+   "Wer spielt mit? Tippt auf die Tiere.",
+   "nar"
+  ],
+  "r_twin": [
+   "Deckt der Reihe nach eure Teller auf. Seht ihr zweimal die gleiche Frucht? Dann haut schnell auf euren Pilz!",
+   "nar"
+  ],
+  "r_five": [
+   "Deckt der Reihe nach eure Teller auf. Liegen von einer Frucht genau fünf auf dem Tisch? Dann haut schnell auf euren Pilz!",
+   "nar"
+  ],
+  "u0": [
+   "Fuchs, du bist dran! Tippe auf deinen Stapel.",
+   "nar"
+  ],
+  "u1": [
+   "Frosch, du bist dran! Tippe auf deinen Stapel.",
+   "nar"
+  ],
+  "u2": [
+   "Schweinchen, du bist dran! Tippe auf deinen Stapel.",
+   "nar"
+  ],
+  "u3": [
+   "Vogel, du bist dran! Tippe auf deinen Stapel.",
+   "nar"
+  ],
+  "y0": [
+   "Richtig! Der Fuchs bekommt alle Teller.",
+   "nar"
+  ],
+  "y1": [
+   "Richtig! Der Frosch bekommt alle Teller.",
+   "nar"
+  ],
+  "y2": [
+   "Richtig! Das Schweinchen bekommt alle Teller.",
+   "nar"
+  ],
+  "y3": [
+   "Richtig! Der Vogel bekommt alle Teller.",
+   "nar"
+  ],
+  "g0": [
+   "Super!",
+   "nar"
+  ],
+  "g1": [
+   "Gut aufgepasst!",
+   "nar"
+  ],
+  "g2": [
+   "Klasse geklingelt!",
+   "nar"
+  ],
+  "x0": [
+   "Ups, das war zu früh!",
+   "nar"
+  ],
+  "x1": [
+   "Noch nicht! Schau genau hin.",
+   "nar"
+  ],
+  "h_twin": [
+   "Schaut genau hin. Da sind zwei gleiche!",
+   "nar"
+  ],
+  "h_five": [
+   "Schaut genau hin. Da liegen genau fünf!",
+   "nar"
+  ],
+  "e0": [
+   "Alle Teller sind aufgedeckt.",
+   "nar"
+  ],
+  "w0": [
+   "Der Fuchs hat gewonnen! Herzlichen Glückwunsch!",
+   "nar"
+  ],
+  "w1": [
+   "Der Frosch hat gewonnen! Herzlichen Glückwunsch!",
+   "nar"
+  ],
+  "w2": [
+   "Das Schweinchen hat gewonnen! Herzlichen Glückwunsch!",
+   "nar"
+  ],
+  "w3": [
+   "Der Vogel hat gewonnen! Herzlichen Glückwunsch!",
+   "nar"
+  ],
+  "wt": [
+   "Unentschieden! Ihr wart alle spitze.",
+   "nar"
+  ]
+ }
+}
