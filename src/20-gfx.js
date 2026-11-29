@@ -196,7 +196,7 @@ function makeSpot(){const m=new THREE.Mesh(spotGeo,spotM);m.rotation.x=-PI/2;m.p
 let W=1,H=1;
 const CAM={e:60*DEG,d:30,yaw:0,ty:0,te:60*DEG,td:30,tyaw:0,tty:0,gameE:60*DEG,gameD:30,snap:true};
 function placeCam(e,yaw,d,ty){cam.position.set(Math.sin(yaw)*Math.cos(e)*d,Math.sin(e)*d+ty,Math.cos(yaw)*Math.cos(e)*d);cam.lookAt(0,ty,0);}
-function fitCam(e){const pts=[];for(let i=0;i<20;i++){const a=i/20*PI*2;pts.push([Math.sin(a)*7.7,GY,Math.cos(a)*7.7],[Math.sin(a)*7.1,1.8,Math.cos(a)*7.1]);}
+function fitCam(e){const pts=[];for(let i=0;i<20;i++){const a=i/20*PI*2;pts.push([Math.sin(a)*7.6,GY,Math.cos(a)*7.6],[Math.sin(a)*7.6,1.2,Math.cos(a)*7.6],[Math.sin(a)*7.1,1.9,Math.cos(a)*7.1]);   /* tall things near the edge reach further out on the screen than the grass below them */}
   const ok=d=>{placeCam(e,0,d,0);cam.updateMatrixWorld();for(const p of pts){_v.set(p[0],p[1],p[2]).project(cam);if(Math.abs(_v.x)>.99||_v.y>.93||_v.y<-.985)return false;}return true;};
   let lo=8,hi=140;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(ok(m))hi=m;else lo=m;}return hi;}
 function camUpdate(dt){const k=CAM.snap?1:Math.min(1,dt*2.6);CAM.snap=false;CAM.e=lerp(CAM.e,CAM.te,k);CAM.d=lerp(CAM.d,CAM.td,k);CAM.yaw=lerp(CAM.yaw,CAM.tyaw,k);CAM.ty=lerp(CAM.ty,CAM.tty,k);placeCam(CAM.e,CAM.yaw,CAM.d,CAM.ty);cam.updateMatrixWorld();}

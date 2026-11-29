@@ -195,7 +195,7 @@ body.icon #vig,body.icon #splash{display:none}
 <script src="three.min.js"></script>
 <script>
 'use strict';
-const VERSION='0.1.1',BUILT='2026-11-29 10:02 UTC';
+const VERSION='0.1.2',BUILT='2026-11-29 10:17 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -607,7 +607,7 @@ function makeSpot(){const m=new THREE.Mesh(spotGeo,spotM);m.rotation.x=-PI/2;m.p
 let W=1,H=1;
 const CAM={e:60*DEG,d:30,yaw:0,ty:0,te:60*DEG,td:30,tyaw:0,tty:0,gameE:60*DEG,gameD:30,snap:true};
 function placeCam(e,yaw,d,ty){cam.position.set(Math.sin(yaw)*Math.cos(e)*d,Math.sin(e)*d+ty,Math.cos(yaw)*Math.cos(e)*d);cam.lookAt(0,ty,0);}
-function fitCam(e){const pts=[];for(let i=0;i<20;i++){const a=i/20*PI*2;pts.push([Math.sin(a)*7.7,GY,Math.cos(a)*7.7],[Math.sin(a)*7.1,1.8,Math.cos(a)*7.1]);}
+function fitCam(e){const pts=[];for(let i=0;i<20;i++){const a=i/20*PI*2;pts.push([Math.sin(a)*7.6,GY,Math.cos(a)*7.6],[Math.sin(a)*7.6,1.2,Math.cos(a)*7.6],[Math.sin(a)*7.1,1.9,Math.cos(a)*7.1]);   /* tall things near the edge reach further out on the screen than the grass below them */}
   const ok=d=>{placeCam(e,0,d,0);cam.updateMatrixWorld();for(const p of pts){_v.set(p[0],p[1],p[2]).project(cam);if(Math.abs(_v.x)>.99||_v.y>.93||_v.y<-.985)return false;}return true;};
   let lo=8,hi=140;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(ok(m))hi=m;else lo=m;}return hi;}
 function camUpdate(dt){const k=CAM.snap?1:Math.min(1,dt*2.6);CAM.snap=false;CAM.e=lerp(CAM.e,CAM.te,k);CAM.d=lerp(CAM.d,CAM.td,k);CAM.yaw=lerp(CAM.yaw,CAM.tyaw,k);CAM.ty=lerp(CAM.ty,CAM.tty,k);placeCam(CAM.e,CAM.yaw,CAM.d,CAM.ty);cam.updateMatrixWorld();}
@@ -624,13 +624,20 @@ function resize(){W=window.innerWidth;H=window.innerHeight;renderer.setPixelRati
    five - ring when exactly five of one fruit lie open, counted over all open plates */
 const RULES={
   PER:[8,12,14],                       // plates per player for the three game lengths
+  LUCK:.3,                             // how often a plate is chosen so that it brings a chance to ring
+  COUNTS:[1,1,1,1,1,2,2,2,3,3,3,4,4,5],
   kinds(mode,n){return mode==='five'?4:(n<=2?5:6);},
-  deck(mode,n,per,rand){
-    rand=rand||Math.random;const total=n*per,k=RULES.kinds(mode,n);let d=[];
-    if(mode==='five'){const counts=[1,1,1,1,1,2,2,2,3,3,3,4,4,5];for(let f=0;f<k;f++)for(const c of counts)d.push({f,c});}
-    else for(let i=0;i<total;i++)d.push({f:i%k,c:1});
-    for(let i=d.length-1;i>0;i--){const j=rand()*(i+1)|0,t=d[i];d[i]=d[j];d[j]=t;}
-    return d.slice(0,total);
+  /* The plate a player turns over. The stacks lie face down, so the plate is made up at that moment: mostly by chance,
+     but now and then on purpose one that fits the open plates of the others, so that no game goes by without something to ring for.
+     tops: the open plate of every player (null for none), who: the player who turns one over (their old plate gets covered). */
+  next(mode,n,tops,who,rand){
+    rand=rand||Math.random;const k=RULES.kinds(mode,n),others=tops.filter((t,i)=>t&&i!==who);
+    if(others.length&&rand()<RULES.LUCK){let opts=[];
+      if(mode==='five'){const sum=[0,0,0,0,0,0];for(const t of others)sum[t.f]+=t.c;
+        for(let f=0;f<k;f++)if(sum[f]>0&&sum[f]<5)opts.push({f,c:5-sum[f]});}        // adds up to five with what lies there
+      else opts=others.map(t=>({f:t.f,c:1}));
+      if(opts.length)return opts[rand()*opts.length|0];}
+    return {f:rand()*k|0,c:mode==='five'?RULES.COUNTS[rand()*RULES.COUNTS.length|0]:1};
   },
   /* tops: the open plate of every player (null for none). Returns the fruit that is worth ringing for, or -1. */
   match(mode,tops){
@@ -669,7 +676,7 @@ function newGame(demo){
   const seats=demo?[1,1,1,1]:SAVE.seats,list=[];
   seats.forEach((s,i)=>{if(s===2)list.push({ai:i,human:true});});seats.forEach((s,i)=>{if(s===1)list.push({ai:i,human:false});});
   const n=list.length,humans=list.filter(p=>p.human).length,lay=SEATING[(humans===1||(humans===2&&!SAVE.side))?'opp':'side'][n];
-  G.mode=SAVE.mode;const per=RULES.PER[demo?1:SAVE.len],deck=RULES.deck(G.mode,n,per);
+  G.mode=SAVE.mode;const per=RULES.PER[demo?1:SAVE.len];
   list.forEach((p,k)=>{
     const a=SLOT[lay[k]],col=ANIMALS[p.ai].c;
     Object.assign(p,{a,stack:[],sm:[],open:null,top:null,pileN:0,score:0,lock:0,ringAt:0,flipAt:0,pS:seatPos(a,3.7,-1.75),pO:seatPos(a,2.35,0),pB:seatPos(a,3.9,1.5),pA:seatPos(a,6.75,0)});
@@ -686,8 +693,8 @@ function newGame(demo){
   $('seats').hidden=!!demo;
   /* deal: the plates fly out of the middle onto the stacks */
   let k=0;for(let r=0;r<per;r++)for(const p of list){
-    const card=deck[k],pl=makePlate(),h=PLATE_H/2+r*PLATE_H*1.03,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
-    p.stack.push(card);p.sm.push(pl);
+    const pl=makePlate(),h=PLATE_H/2+r*PLATE_H*1.03,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
+    p.stack.push(0);p.sm.push(pl);
     tween(.3,t=>{pl.g.visible=true;const e=easeOut(t);pl.g.position.set(tx*e,h*e+1.2+Math.sin(t*PI)*1.6-1.2*e,tz*e);},(k%3===0)?()=>gs('deal'):null,.35+k*(demo?.012:.03));k++;
   }
   camForGame();camMode(demo);
@@ -707,7 +714,7 @@ function nextTurn(from){const n=G.players.length;for(let k=1;k<=n;k++){const j=(
 
 function flip(p){
   if(G.flipping||G.phase!=='play'||!p.stack.length)return;
-  const card=p.stack.pop(),pl=p.sm.pop(),idx=G.players.indexOf(p),id=G.id;G.flipping=true;
+  const pl=p.sm.pop(),idx=G.players.indexOf(p),id=G.id,card=RULES.next(G.mode,G.players.length,G.players.map(q=>q.top),idx);p.stack.pop();G.flipping=true;   /* what is on a plate is decided when it is turned over */
   const from=pl.g.position.clone(),to=p.pO.clone();to.y=PLATE_H/2;
   const dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1,axis=new THREE.Vector3(dz/l,0,-dx/l),f=dressPlate(pl,card);f.visible=false;
   gs('flip');

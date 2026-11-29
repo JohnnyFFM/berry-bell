@@ -25,7 +25,7 @@ function newGame(demo){
   const seats=demo?[1,1,1,1]:SAVE.seats,list=[];
   seats.forEach((s,i)=>{if(s===2)list.push({ai:i,human:true});});seats.forEach((s,i)=>{if(s===1)list.push({ai:i,human:false});});
   const n=list.length,humans=list.filter(p=>p.human).length,lay=SEATING[(humans===1||(humans===2&&!SAVE.side))?'opp':'side'][n];
-  G.mode=SAVE.mode;const per=RULES.PER[demo?1:SAVE.len],deck=RULES.deck(G.mode,n,per);
+  G.mode=SAVE.mode;const per=RULES.PER[demo?1:SAVE.len];
   list.forEach((p,k)=>{
     const a=SLOT[lay[k]],col=ANIMALS[p.ai].c;
     Object.assign(p,{a,stack:[],sm:[],open:null,top:null,pileN:0,score:0,lock:0,ringAt:0,flipAt:0,pS:seatPos(a,3.7,-1.75),pO:seatPos(a,2.35,0),pB:seatPos(a,3.9,1.5),pA:seatPos(a,6.75,0)});
@@ -42,8 +42,8 @@ function newGame(demo){
   $('seats').hidden=!!demo;
   /* deal: the plates fly out of the middle onto the stacks */
   let k=0;for(let r=0;r<per;r++)for(const p of list){
-    const card=deck[k],pl=makePlate(),h=PLATE_H/2+r*PLATE_H*1.03,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
-    p.stack.push(card);p.sm.push(pl);
+    const pl=makePlate(),h=PLATE_H/2+r*PLATE_H*1.03,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
+    p.stack.push(0);p.sm.push(pl);
     tween(.3,t=>{pl.g.visible=true;const e=easeOut(t);pl.g.position.set(tx*e,h*e+1.2+Math.sin(t*PI)*1.6-1.2*e,tz*e);},(k%3===0)?()=>gs('deal'):null,.35+k*(demo?.012:.03));k++;
   }
   camForGame();camMode(demo);
@@ -63,7 +63,7 @@ function nextTurn(from){const n=G.players.length;for(let k=1;k<=n;k++){const j=(
 
 function flip(p){
   if(G.flipping||G.phase!=='play'||!p.stack.length)return;
-  const card=p.stack.pop(),pl=p.sm.pop(),idx=G.players.indexOf(p),id=G.id;G.flipping=true;
+  const pl=p.sm.pop(),idx=G.players.indexOf(p),id=G.id,card=RULES.next(G.mode,G.players.length,G.players.map(q=>q.top),idx);p.stack.pop();G.flipping=true;   /* what is on a plate is decided when it is turned over */
   const from=pl.g.position.clone(),to=p.pO.clone();to.y=PLATE_H/2;
   const dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1,axis=new THREE.Vector3(dz/l,0,-dx/l),f=dressPlate(pl,card);f.visible=false;
   gs('flip');
