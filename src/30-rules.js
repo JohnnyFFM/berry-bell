@@ -4,7 +4,7 @@
    five - ring when exactly five of one fruit lie open, counted over all open plates */
 const RULES={
   PER:[8,12,14],                       // plates per player for the three game lengths
-  LUCK:.3,                             // how often a plate is chosen so that it brings a chance to ring
+  LUCK:0,                              // how often a plate is chosen on purpose so that it brings a chance to ring (0 = pure chance, .3 = about every third plate)
   COUNTS:[1,1,1,1,1,2,2,2,3,3,3,4,4,5],
   kinds(mode,n){return mode==='five'?4:(n<=2?5:6);},
   /* The plate a player turns over. The stacks lie face down, so the plate is made up at that moment: mostly by chance,
