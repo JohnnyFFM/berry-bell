@@ -12,12 +12,20 @@ function toTitle(){
 function openSetup(){
   mode='setup';show('setup');$('uH').textContent=T.who;$('uBack').textContent=T.back;$('uGo').textContent='▶ '+T.go;
   const box=$('uSeats');box.innerHTML='';
+  /* how quick the computer is: three pictures, only there while a computer sits at the table */
+  const cb=$('uCpu');cb.innerHTML='<span class="rb">🤖</span>';
+  const upC=()=>{const n=SAVE.seats.filter(x=>x>0).length;cb.classList.toggle('none',!(SAVE.seats.includes(1)||(n===1&&SAVE.seats.includes(2))));   /* a child alone gets a computer, so the choice shows then too */cb.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===SAVE.cpu));};
+  ['🐢','🐇','🐆'].forEach((e,j)=>{const b=document.createElement('button');b.className='lv';b.innerHTML='<span class="e">'+e+'</span>'+T.cpus[j];
+    b.addEventListener('click',()=>{initAudio();SAVE.cpu=j;persist();upC();sfx('seat',j);});cb.append(b);});
   ANIMALS.forEach((a,i)=>{const b=document.createElement('button');b.className='seat';b.style.setProperty('--c',a.c);
     const up=()=>{const s=SAVE.seats[i];b.classList.toggle('on',s>0);b.innerHTML='<span class="e">'+a.e+'</span><span class="st">'+(s===2?'🧒':s===1?'🤖':'💤')+'</span>'+T.names[i];};
-    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
+    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();upC();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
+  upC();
   VO.say('s0',0);
 }
 function startGame(){
+  /* a child alone gets a computer to play against */
+  if(SAVE.seats.filter(s=>s>0).length===1&&SAVE.seats.includes(2)){SAVE.seats[(SAVE.seats.indexOf(2)+1)%4]=1;persist();}
   if(SAVE.seats.filter(s=>s>0).length<2){sfx('no');const p=$('uSeats');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');$('uH').textContent=T.need2;return;}
   mode='play';MUS.soft=.6;show(null);newGame(false);
 }

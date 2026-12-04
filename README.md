@@ -7,7 +7,7 @@ A quick 3D reaction game for small children, for one to four players on one tabl
 It can be installed as an app from the browser menu ("Install" / "Add to Home Screen") and then runs fullscreen and offline.
 
 - Ring when exactly five of one fruit lie on the table, counted over all open plates
-- Every animal is a child, the computer, or not playing. Two children can sit side by side or face to face; every finger counts on its own, so both can tap at the same moment
+- Every animal is a child, the computer, or not playing; a child alone gets a computer to play against. The computer comes in three speeds (turtle, rabbit, cheetah), picked on the same screen: the turtle waits six to nine seconds before it rings. Two children can sit side by side or face to face; every finger counts on its own, so both can tap at the same moment
 - Nobody drops out: a right ring wins all open plates, a wrong one costs a single plate and a short rest. Whoever has collected the most plates when the stacks are empty wins
 - After a few seconds the matching fruit starts to hop, so the youngest get their chance (can be switched off)
 - English and German, with spoken lines, so no reading is needed

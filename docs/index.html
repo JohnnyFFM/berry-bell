@@ -84,6 +84,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d4a2c;touch-action
 .seat.on{background:var(--c);color:#fff;box-shadow:inset 0 -.3em 0 rgba(0,0,0,.16),0 .25em .6em rgba(0,0,0,.2)}
 .seat.on .e{filter:none;opacity:1;transform:scale(1.06)}
 @media (max-aspect-ratio:3/4){#uSeats{grid-template-columns:repeat(2,1fr)}.seat .e{font-size:clamp(34px,13vmin,70px)}}
+#uCpu{display:flex;justify-content:center;align-items:center;gap:clamp(6px,1.6vmin,14px);margin-top:1.6vh}
+#uCpu.none{visibility:hidden}
+#uCpu .rb{font-size:clamp(26px,6.5vmin,48px);line-height:1}
+.lv{border:0;border-radius:18px;padding:.2em 1em .3em;min-width:5.2em;background:#efe4d0;color:#8a7a62;cursor:pointer;font-family:'Lilita One','Nunito',sans-serif;font-size:clamp(12px,2.6vmin,19px);
+  box-shadow:inset 0 -.3em 0 rgba(0,0,0,.08);transition:transform .08s,background .15s}
+.lv:active{transform:scale(.95)}
+.lv .e{display:block;font-size:clamp(24px,6vmin,46px);line-height:1.2;filter:grayscale(1);opacity:.45}
+.lv.on{background:#31b35a;color:#fff;box-shadow:inset 0 -.3em 0 rgba(0,0,0,.16),0 .25em .6em rgba(0,0,0,.2)}
+.lv.on .e{filter:none;opacity:1}
 .shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
 
@@ -140,6 +149,7 @@ body.icon #vig,body.icon #splash{display:none}
   <div class="panel wide pop">
     <h2 id="uH"></h2>
     <div id="uSeats"></div>
+    <div id="uCpu"></div>
     <div class="row"><button class="btn" id="uBack"></button><button class="btn big" id="uGo"></button></div>
   </div>
 </div>
@@ -189,7 +199,7 @@ body.icon #vig,body.icon #splash{display:none}
 <script src="three.min.js"></script>
 <script>
 'use strict';
-const VERSION='0.1.4',BUILT='2026-11-29 11:14 UTC';
+const VERSION='0.1.5',BUILT='2026-12-04 07:29 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -198,7 +208,7 @@ const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3),easeIO=t=>{t=clamp(t,0,1);return t
 const ANDROID=/Android/i.test(navigator.userAgent);
 
 /* ---------- saved state ----------
-   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. cpu 0..2 how quick the computer rings.
+   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. cpu 0..2 how quick the computer rings (easy, normal, quick; chosen on the who-is-playing screen).
    side: two children sit next to each other (true) or across the table (false). hint: matching fruit wiggles after a while. */
 const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('berryBell1')||'{}')||{};}catch(e){}
   return Object.assign({seats:[2,1,0,0],len:1,cpu:0,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);})();
@@ -212,15 +222,15 @@ const FRUITS=['straw','blue','lemon','pear','orange','plum'];
 /* ---------- texts ---------- */
 const TXT={
 en:{play:'Play',settings:'Settings',sub:'The speedy fruit and bell game',back:'Back',again:'Play again',menu:'Menu',go:"Let's go!",
-  who:'Who is playing?',need2:'Two players or more, please',modes:['Two the same','Exactly five'],
+  who:'Who is playing?',need2:'Tap an animal, please',modes:['Two the same','Exactly five'],
   paused:'Pause',resume:'Keep playing',quit:'Stop game',sound:'Sound',music:'Music',voice:'Voice',lang:'Language',on:'On',off:'Off',
-  len:'Game length',lens:['Short','Medium','Long'],cpu:'Computer rings',cpus:['Slowly','Normal','Quickly'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
+  len:'Game length',lens:['Short','Medium','Long'],cpu:'Computer rings',cpus:['Easy','Normal','Quick'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
   names:['Fox','Frog','Piggy','Birdie'],wins:'wins!',tie:'A draw!',right:['Right!','Super!','Great!'],wrong:['Oops!','Too early!'],
   plates:'plates',presentsBy:'presents',tap:'Tap to start',parents:'For parents'},
 de:{play:'Spielen',settings:'Einstellungen',sub:'Das flinke Früchte-Glockenspiel',back:'Zurück',again:'Nochmal',menu:'Menü',go:'Los geht’s!',
-  who:'Wer spielt mit?',need2:'Bitte mindestens zwei Spieler',modes:['Zwei gleiche','Genau fünf'],
+  who:'Wer spielt mit?',need2:'Bitte ein Tier antippen',modes:['Zwei gleiche','Genau fünf'],
   paused:'Pause',resume:'Weiterspielen',quit:'Spiel beenden',sound:'Töne',music:'Musik',voice:'Stimme',lang:'Sprache',on:'An',off:'Aus',
-  len:'Spiellänge',lens:['Kurz','Mittel','Lang'],cpu:'Computer klingelt',cpus:['Gemütlich','Normal','Flink'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
+  len:'Spiellänge',lens:['Kurz','Mittel','Lang'],cpu:'Computer klingelt',cpus:['Leicht','Normal','Flink'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
   names:['Fuchs','Frosch','Schweinchen','Vogel'],wins:'gewinnt!',tie:'Unentschieden!',right:['Richtig!','Super!','Klasse!'],wrong:['Ups!','Zu früh!'],
   plates:'Teller',presentsBy:'präsentiert',tap:'Tippen zum Starten',parents:'Für Eltern'}};
 const T=TXT[LANG];
@@ -654,6 +664,9 @@ const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
 const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
+/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. Easy leaves a five-year-old time to count, and the hint (3.2 s) hops for a good while first */
+const CPU_T=[[6,9],[3.4,5.4],[1.7,2.9]];
+const cpuT=()=>CPU_T[G.demo?1:clamp(SAVE.cpu|0,0,2)];
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
 
@@ -699,7 +712,7 @@ function newGame(demo){
 
 function evaluate(){
   const m=RULES.match(G.mode,G.players.map(p=>p.top));G.match=m;G.matchT=0;G.hinted=false;G.endT=0;
-  const sp=[[3.6,5.8],[2.1,3.4],[1.1,1.9]][G.demo?1:SAVE.cpu];
+  const sp=cpuT();
   for(const p of G.players){p.ringAt=0;if(p.human)continue;if(m>=0)p.ringAt=G.clock+rnd(sp[0],sp[1]);else if(!G.demo&&SAVE.cpu<2&&Math.random()<.03)p.ringAt=G.clock+rnd(1.1,1.9);}
 }
 function setTurn(j){G.turn=j;G.idleT=0;G.players.forEach((p,i)=>{p.an.turn=i===j;p.badge.classList.toggle('turn',i===j);});
@@ -767,8 +780,8 @@ function gameUpdate(dt,T){
   if(G.match>=0){G.matchT+=dt;
     if(SAVE.hint&&!G.hinted&&G.matchT>3.2){G.hinted=true;if(!G.hintSaid&&!VO.busy()&&pls.some(p=>p.human)){G.hintSaid=true;say('h_'+G.mode,0);}}}
   for(const p of pls)if(p.ringAt&&G.clock>=p.ringAt){p.ringAt=0;ring(p);if(G.phase!=='play')return;}
-  if(!cur){if(G.flipping)return;if(G.match<0){G.endT+=dt;if(G.endT>1.7)endGame();}else if(G.matchT>11)endGame();return;}
-  if(!cur.human){if(G.clock>=cur.flipAt&&!G.flipping&&(G.match<0||G.matchT>8))flip(cur);}
+  if(!cur){if(G.flipping)return;if(G.match<0){G.endT+=dt;if(G.endT>1.7)endGame();}else if(G.matchT>Math.max(11,cpuT()[1]+2.5))endGame();return;}
+  if(!cur.human){if(G.clock>=cur.flipAt&&!G.flipping&&(G.match<0||G.matchT>Math.max(8,cpuT()[1]+1.5)))flip(cur);}
   else{G.idleT+=dt;if(G.idleT>10&&G.match<0){G.idleT=-8;if(!VO.busy())say('u'+cur.ai,0);}}
 }
 /* the things that live on top of the picture: score badges and the pointing hand */
@@ -802,12 +815,20 @@ function toTitle(){
 function openSetup(){
   mode='setup';show('setup');$('uH').textContent=T.who;$('uBack').textContent=T.back;$('uGo').textContent='▶ '+T.go;
   const box=$('uSeats');box.innerHTML='';
+  /* how quick the computer is: three pictures, only there while a computer sits at the table */
+  const cb=$('uCpu');cb.innerHTML='<span class="rb">🤖</span>';
+  const upC=()=>{const n=SAVE.seats.filter(x=>x>0).length;cb.classList.toggle('none',!(SAVE.seats.includes(1)||(n===1&&SAVE.seats.includes(2))));   /* a child alone gets a computer, so the choice shows then too */cb.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===SAVE.cpu));};
+  ['🐢','🐇','🐆'].forEach((e,j)=>{const b=document.createElement('button');b.className='lv';b.innerHTML='<span class="e">'+e+'</span>'+T.cpus[j];
+    b.addEventListener('click',()=>{initAudio();SAVE.cpu=j;persist();upC();sfx('seat',j);});cb.append(b);});
   ANIMALS.forEach((a,i)=>{const b=document.createElement('button');b.className='seat';b.style.setProperty('--c',a.c);
     const up=()=>{const s=SAVE.seats[i];b.classList.toggle('on',s>0);b.innerHTML='<span class="e">'+a.e+'</span><span class="st">'+(s===2?'🧒':s===1?'🤖':'💤')+'</span>'+T.names[i];};
-    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
+    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();upC();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
+  upC();
   VO.say('s0',0);
 }
 function startGame(){
+  /* a child alone gets a computer to play against */
+  if(SAVE.seats.filter(s=>s>0).length===1&&SAVE.seats.includes(2)){SAVE.seats[(SAVE.seats.indexOf(2)+1)%4]=1;persist();}
   if(SAVE.seats.filter(s=>s>0).length<2){sfx('no');const p=$('uSeats');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');$('uH').textContent=T.need2;return;}
   mode='play';MUS.soft=.6;show(null);newGame(false);
 }

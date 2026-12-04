@@ -9,6 +9,9 @@ const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
 const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
+/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. Easy leaves a five-year-old time to count, and the hint (3.2 s) hops for a good while first */
+const CPU_T=[[6,9],[3.4,5.4],[1.7,2.9]];
+const cpuT=()=>CPU_T[G.demo?1:clamp(SAVE.cpu|0,0,2)];
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
 
@@ -54,7 +57,7 @@ function newGame(demo){
 
 function evaluate(){
   const m=RULES.match(G.mode,G.players.map(p=>p.top));G.match=m;G.matchT=0;G.hinted=false;G.endT=0;
-  const sp=[[3.6,5.8],[2.1,3.4],[1.1,1.9]][G.demo?1:SAVE.cpu];
+  const sp=cpuT();
   for(const p of G.players){p.ringAt=0;if(p.human)continue;if(m>=0)p.ringAt=G.clock+rnd(sp[0],sp[1]);else if(!G.demo&&SAVE.cpu<2&&Math.random()<.03)p.ringAt=G.clock+rnd(1.1,1.9);}
 }
 function setTurn(j){G.turn=j;G.idleT=0;G.players.forEach((p,i)=>{p.an.turn=i===j;p.badge.classList.toggle('turn',i===j);});
@@ -122,8 +125,8 @@ function gameUpdate(dt,T){
   if(G.match>=0){G.matchT+=dt;
     if(SAVE.hint&&!G.hinted&&G.matchT>3.2){G.hinted=true;if(!G.hintSaid&&!VO.busy()&&pls.some(p=>p.human)){G.hintSaid=true;say('h_'+G.mode,0);}}}
   for(const p of pls)if(p.ringAt&&G.clock>=p.ringAt){p.ringAt=0;ring(p);if(G.phase!=='play')return;}
-  if(!cur){if(G.flipping)return;if(G.match<0){G.endT+=dt;if(G.endT>1.7)endGame();}else if(G.matchT>11)endGame();return;}
-  if(!cur.human){if(G.clock>=cur.flipAt&&!G.flipping&&(G.match<0||G.matchT>8))flip(cur);}
+  if(!cur){if(G.flipping)return;if(G.match<0){G.endT+=dt;if(G.endT>1.7)endGame();}else if(G.matchT>Math.max(11,cpuT()[1]+2.5))endGame();return;}
+  if(!cur.human){if(G.clock>=cur.flipAt&&!G.flipping&&(G.match<0||G.matchT>Math.max(8,cpuT()[1]+1.5)))flip(cur);}
   else{G.idleT+=dt;if(G.idleT>10&&G.match<0){G.idleT=-8;if(!VO.busy())say('u'+cur.ai,0);}}
 }
 /* the things that live on top of the picture: score badges and the pointing hand */
