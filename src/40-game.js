@@ -9,8 +9,8 @@ const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
 const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
-/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. Easy leaves a five-year-old time to count, and the hint (3.2 s) hops for a good while first */
-const CPU_T=[[6,9],[3.4,5.4],[1.7,2.9]];
+/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. On easy the hint (3.2 s) just about hops first; quick is for grown-ups */
+const CPU_T=[[3.4,5.4],[1.7,2.9],[.9,1.6]];
 const cpuT=()=>CPU_T[G.demo?1:clamp(SAVE.cpu|0,0,2)];
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
@@ -28,7 +28,7 @@ function newGame(demo){
   const seats=demo?[1,1,1,1]:SAVE.seats,list=[];
   seats.forEach((s,i)=>{if(s===2)list.push({ai:i,human:true});});seats.forEach((s,i)=>{if(s===1)list.push({ai:i,human:false});});
   const n=list.length,humans=list.filter(p=>p.human).length,lay=SEATING[(humans===1||(humans===2&&!SAVE.side))?'opp':'side'][n];
-  G.mode='five';const per=RULES.PER[demo?1:SAVE.len];
+  G.mode='five';const per=RULES.PER[demo?1:SAVE.len],dl=Math.min(demo?.012:.03,1.7/(per*n));G.gap=Math.min(PLATE_H*1.03,1.5/per);   /* long games: the plates sit closer so the stack stays low, and the deal takes no longer */
   list.forEach((p,k)=>{
     const a=SLOT[lay[k]],col=ANIMALS[p.ai].c;
     Object.assign(p,{a,stack:[],sm:[],open:null,top:null,pileN:0,score:0,lock:0,ringAt:0,flipAt:0,pS:seatPos(a,3.95,-1.9),pO:seatPos(a,2.45,0),pB:seatPos(a,4.2,1.65),pA:seatPos(a,7.2,0)});
@@ -41,17 +41,17 @@ function newGame(demo){
   });
   /* play goes clockwise as seen from above */
   list.sort((p,q)=>((q.a+PI*2)%(PI*2))-((p.a+PI*2)%(PI*2)));
-  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;
+  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;G.pend=[];
   $('seats').hidden=!!demo;
   /* deal: the plates fly out of the middle onto the stacks */
   let k=0;for(let r=0;r<per;r++)for(const p of list){
-    const pl=makePlate(),h=PLATE_H/2+r*PLATE_H*1.03,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
+    const pl=makePlate(),h=PLATE_H/2+r*G.gap,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
     p.stack.push(0);p.sm.push(pl);
-    tween(.3,t=>{pl.g.visible=true;const e=easeOut(t);pl.g.position.set(tx*e,h*e+1.2+Math.sin(t*PI)*1.6-1.2*e,tz*e);},(k%3===0)?()=>gs('deal'):null,.35+k*(demo?.012:.03));k++;
+    tween(.3,t=>{pl.g.visible=true;const e=easeOut(t);pl.g.position.set(tx*e,h*e+1.2+Math.sin(t*PI)*1.6-1.2*e,tz*e);},(k%Math.ceil(.09/dl)===0)?()=>gs('deal'):null,.35+k*dl);k++;
   }
   camForGame();camMode(demo);
   const start=Math.max(0,list.findIndex(p=>p.human));
-  after(.35+k*(demo?.012:.03)+.4,()=>{G.phase='play';setTurn(start);evaluate();});
+  after(.35+k*dl+.4,()=>{G.phase='play';setTurn(start);evaluate();});
   if(!demo){MUS.want='game';if(G.first||SAVE.told<4){VO.say('r_'+G.mode,0);SAVE.told++;persist();}G.first=false;}
 }
 
@@ -77,12 +77,18 @@ function flip(p){
     pl.g.position.copy(to);pl.g.quaternion.identity();p.open=pl;p.top=card;p.pileN++;G.flipping=false;
     gs('land');puff(to.x,.12,to.z,0xf3e2c0,6,1.6,.4);
     evaluate();nextTurn(idx);
+    for(const q of G.pend.splice(0)){if(G.phase!=='play')break;if(G.match>=0)claim(q);else wrong(q);}
   });
 }
 
+/* a toadstool answers every hit at once with a squash and a thump, whatever the game is doing.
+   While a plate is in the air the hit waits for it to land, so a quick eye is not punished for being early. */
 function ring(p){
-  if(!G.on||G.phase!=='play'||p.lock>0)return;
-  p.sh.press();p.an.set('ring');
+  if(!G.on||G.phase==='end')return;
+  p.sh.press();gs('hit');
+  if(G.phase!=='play')return;
+  p.an.set('ring');
+  if(G.flipping){if(!G.pend.includes(p))G.pend.push(p);return;}
   if(G.match>=0)claim(p);else wrong(p);
 }
 function claim(p){
@@ -98,9 +104,18 @@ function claim(p){
   if(G.claims===1||Math.random()<.5)say('y'+p.ai,0);else say('g'+(Math.random()*3|0),0);
   after(1.25+k*.16,()=>{if(id!==G.id)return;G.phase='play';if(p.stack.length)setTurn(idx);else nextTurn(idx);evaluate();});
 }
+/* a wrong ring: one plate from the own stack goes to every other player (from the won plates once the stack is empty).
+   The toadstool stays live; hammering on it costs at most one round of plates every 1.2 seconds. */
 function wrong(p){
-  BELL.ring('#8a8a8a',false);gs('bonk');p.lock=2.6;p.an.set('sad');floatText(pick(T.wrong),p.pA.x,2.6,p.pA.z,'bad');
-  if(p.score>0){p.score--;badge(p,true);}
+  BELL.ring('#8a8a8a',false);gs('bonk');
+  if(p.lock>0)return;
+  p.lock=1.2;p.an.set('sad');floatText(pick(T.wrong),p.pA.x,2.6,p.pA.z,'bad');
+  const id=G.id,idx=G.players.indexOf(p);let k=0;
+  for(const q of G.players){if(q===p)continue;
+    if(p.stack.length){p.stack.pop();const pl=p.sm.pop(),from=pl.g.position.clone(),to=q.pA.clone();to.y=1.1;q.score++;
+      tween(.5,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*2.2;pl.g.scale.setScalar(1-e*.7);},()=>{GG.remove(pl.g);if(id!==G.id)return;gs('count',0);badge(q,true);},k*.12);k++;}
+    else if(p.score>0){p.score--;q.score++;badge(p,true);badge(q,true);}}
+  if(G.turn===idx&&!p.stack.length&&!G.flipping)nextTurn(idx);
   if(p.human&&!VO.busy())say(pick(['x0','x1']),0);
 }
 function endGame(){
@@ -114,7 +129,7 @@ function endGame(){
 
 function gameUpdate(dt,T){
   BELL.update(dt);
-  for(const p of G.players){p.an.update(dt,T);const lk=p.lock>0;p.sh.update(dt,lk);p.sh.cm.color.lerp(lk?_c.set(0x8a8a8a):C(ANIMALS[p.ai].c),.2);}
+  for(const p of G.players){p.an.update(dt,T);p.sh.update(dt,false);}
   if(!G.on||G.paused)return;
   G.clock+=dt;tweensUpdate(dt);
   const pls=G.players,cur=pls[G.turn];
@@ -134,7 +149,7 @@ function overlayUpdate(T){
   for(const p of G.players){const s=toScreen(p.bp.x,.4,p.bp.z);if(!p.bw){p.bw=p.badge.offsetWidth/2+6;p.bh=p.badge.offsetHeight/2+6;}   // a badge never leaves the screen
     const x=clamp(s.x,p.bw,W-p.bw),y=clamp(s.y,p.bh,H-p.bh);p.badge.style.transform='translate(-50%,-50%) translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+(p.flip?180:0)+'deg)';}
   const cur=G.players[G.turn],h=$('hand'),show=!!cur&&cur.human&&G.on&&!G.demo&&!G.paused&&G.phase==='play'&&G.idleT>2.2&&!G.flipping;
-  if(show){const s=toScreen(cur.pS.x,1.2+cur.stack.length*PLATE_H,cur.pS.z),b=Math.sin(T*5)*8;h.style.transform='translate(-50%,-50%) translate('+s.x.toFixed(1)+'px,'+(s.y+(cur.flip?-b:b)).toFixed(1)+'px) rotate('+(cur.flip?0:180)+'deg)';}
+  if(show){const s=toScreen(cur.pS.x,1.2+cur.stack.length*G.gap,cur.pS.z),b=Math.sin(T*5)*8;h.style.transform='translate(-50%,-50%) translate('+s.x.toFixed(1)+'px,'+(s.y+(cur.flip?-b:b)).toFixed(1)+'px) rotate('+(cur.flip?0:180)+'deg)';}
   h.hidden=!show;
 }
 /* a finger went down at x,y: the nearest stack or toadstool of a child counts */

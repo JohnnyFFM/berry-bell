@@ -125,6 +125,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d4a2c;touch-action
 #splash.auto .sp-go{visibility:hidden}
 body.icon #vig,body.icon #splash{display:none}
 
+/* the way in for parents, as on the KidsPad dashboard: a small pale gear, a tap does nothing, holding it for three seconds fills the ring and opens the settings */
+.hold{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:64px;height:64px;padding:0;border:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.hold svg{display:block;width:100%;height:100%;pointer-events:none}
+.hold .gear{fill:#fff;stroke:#fff;opacity:.45}
+.hold .gear rect{stroke:none}
+.hold .ring{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:176;stroke-dashoffset:176;opacity:0;transform:rotate(-90deg);transform-origin:50% 50%}
+.hold.on .ring{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 3s linear}
+
 </style>
 </head>
 <body>
@@ -140,9 +148,9 @@ body.icon #vig,body.icon #splash{display:none}
   <div class="tsub" id="tSub"></div>
   <div class="tbtns">
     <button class="btn big" id="tPlay"></button>
-    <button class="btn small" id="tSet"></button>
   </div>
   <div class="ver" id="tVer"></div>
+  <button class="hold" id="tSet"><svg viewBox="0 0 64 64"><g class="gear"><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(0 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(45 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(90 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(135 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(180 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(225 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(270 32 32)"/><rect x="29.5" y="14" width="5" height="7" rx="1.5" transform="rotate(315 32 32)"/><circle cx="32" cy="32" r="9" fill="none" stroke-width="5"/></g><circle class="ring" cx="32" cy="32" r="28"/></svg></button>
 </div>
 
 <div id="setup" class="screen dim" hidden>
@@ -171,7 +179,6 @@ body.icon #vig,body.icon #splash{display:none}
     <h2 id="pH"></h2>
     <div class="col">
       <button class="btn big" id="pResume"></button>
-      <button class="btn" id="pSet"></button>
       <button class="btn" id="pQuit"></button>
     </div>
     <div class="ver" id="pVer"></div>
@@ -199,7 +206,7 @@ body.icon #vig,body.icon #splash{display:none}
 <script src="three.min.js"></script>
 <script>
 'use strict';
-const VERSION='0.1.5',BUILT='2026-12-04 07:29 UTC';
+const VERSION='0.1.8',BUILT='2026-12-06 13:10 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -226,13 +233,13 @@ en:{play:'Play',settings:'Settings',sub:'The speedy fruit and bell game',back:'B
   paused:'Pause',resume:'Keep playing',quit:'Stop game',sound:'Sound',music:'Music',voice:'Voice',lang:'Language',on:'On',off:'Off',
   len:'Game length',lens:['Short','Medium','Long'],cpu:'Computer rings',cpus:['Easy','Normal','Quick'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
   names:['Fox','Frog','Piggy','Birdie'],wins:'wins!',tie:'A draw!',right:['Right!','Super!','Great!'],wrong:['Oops!','Too early!'],
-  plates:'plates',presentsBy:'presents',tap:'Tap to start',parents:'For parents'},
+  plates:'plates',presentsBy:'presents',tap:'Tap to start',hold:'Parents: press and hold for 3 seconds'},
 de:{play:'Spielen',settings:'Einstellungen',sub:'Das flinke Früchte-Glockenspiel',back:'Zurück',again:'Nochmal',menu:'Menü',go:'Los geht’s!',
   who:'Wer spielt mit?',need2:'Bitte ein Tier antippen',modes:['Zwei gleiche','Genau fünf'],
   paused:'Pause',resume:'Weiterspielen',quit:'Spiel beenden',sound:'Töne',music:'Musik',voice:'Stimme',lang:'Sprache',on:'An',off:'Aus',
   len:'Spiellänge',lens:['Kurz','Mittel','Lang'],cpu:'Computer klingelt',cpus:['Leicht','Normal','Flink'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
   names:['Fuchs','Frosch','Schweinchen','Vogel'],wins:'gewinnt!',tie:'Unentschieden!',right:['Richtig!','Super!','Klasse!'],wrong:['Ups!','Zu früh!'],
-  plates:'Teller',presentsBy:'präsentiert',tap:'Tippen zum Starten',parents:'Für Eltern'}};
+  plates:'Teller',presentsBy:'präsentiert',tap:'Tippen zum Starten',hold:'Eltern: 3 Sekunden gedrückt halten'}};
 const T=TXT[LANG];
 /* every spoken line: id -> [text, speaker]. voice-lines.js reads this block (it must stay plain JSON). */
 /*VOICE-START*/
@@ -326,6 +333,7 @@ const SFX={
   land(){tone(190,.09,'sine',.22,0,110);noise(.05,.07,2200,1.5,0,'bandpass');},
   /* the bell: a bright strike with a long shimmer */
   ding(){[[1568,1.3,.3],[2349,1,.16],[3136,.8,.1],[4699,.5,.05]].forEach(p=>tone(p[0],p[1],'sine',p[2]));tone(784,.5,'triangle',.1);noise(.03,.12,6000,1,0,'highpass');},
+  hit(){tone(330,.1,'sine',.26,0,170);noise(.04,.07,1400,1,0,'bandpass');},
   bonk(){tone(230,.22,'triangle',.3,0,120);tone(160,.3,'sine',.25,.02,70);noise(.1,.08,500,1,0,'lowpass');},
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.18,.12+i*.08));tone(1319,.6,'triangle',.16,.46);},
   count(n){const f=587*Math.pow(2,Math.min(n||0,16)/12);tone(f,.1,'triangle',.2);tone(f*2,.12,'sine',.08,.03);},
@@ -627,7 +635,7 @@ function resize(){W=window.innerWidth;H=window.innerHeight;renderer.setPixelRati
    twin - ring when two open plates show the same fruit (one fruit per plate)
    five - ring when exactly five of one fruit lie open, counted over all open plates */
 const RULES={
-  PER:[8,12,14],                       // plates per player for the three game lengths
+  PER:[16,24,28],                     // plates per player for the three game lengths
   LUCK:0,                              // how often a plate is chosen on purpose so that it brings a chance to ring (0 = pure chance, .3 = about every third plate)
   COUNTS:[1,1,1,1,1,2,2,2,3,3,3,4,4,5],
   kinds(mode,n){return mode==='five'?4:(n<=2?5:6);},
@@ -664,8 +672,8 @@ const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
 const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
-/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. Easy leaves a five-year-old time to count, and the hint (3.2 s) hops for a good while first */
-const CPU_T=[[6,9],[3.4,5.4],[1.7,2.9]];
+/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. On easy the hint (3.2 s) just about hops first; quick is for grown-ups */
+const CPU_T=[[3.4,5.4],[1.7,2.9],[.9,1.6]];
 const cpuT=()=>CPU_T[G.demo?1:clamp(SAVE.cpu|0,0,2)];
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
@@ -683,7 +691,7 @@ function newGame(demo){
   const seats=demo?[1,1,1,1]:SAVE.seats,list=[];
   seats.forEach((s,i)=>{if(s===2)list.push({ai:i,human:true});});seats.forEach((s,i)=>{if(s===1)list.push({ai:i,human:false});});
   const n=list.length,humans=list.filter(p=>p.human).length,lay=SEATING[(humans===1||(humans===2&&!SAVE.side))?'opp':'side'][n];
-  G.mode='five';const per=RULES.PER[demo?1:SAVE.len];
+  G.mode='five';const per=RULES.PER[demo?1:SAVE.len],dl=Math.min(demo?.012:.03,1.7/(per*n));G.gap=Math.min(PLATE_H*1.03,1.5/per);   /* long games: the plates sit closer so the stack stays low, and the deal takes no longer */
   list.forEach((p,k)=>{
     const a=SLOT[lay[k]],col=ANIMALS[p.ai].c;
     Object.assign(p,{a,stack:[],sm:[],open:null,top:null,pileN:0,score:0,lock:0,ringAt:0,flipAt:0,pS:seatPos(a,3.95,-1.9),pO:seatPos(a,2.45,0),pB:seatPos(a,4.2,1.65),pA:seatPos(a,7.2,0)});
@@ -696,17 +704,17 @@ function newGame(demo){
   });
   /* play goes clockwise as seen from above */
   list.sort((p,q)=>((q.a+PI*2)%(PI*2))-((p.a+PI*2)%(PI*2)));
-  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;
+  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;G.pend=[];
   $('seats').hidden=!!demo;
   /* deal: the plates fly out of the middle onto the stacks */
   let k=0;for(let r=0;r<per;r++)for(const p of list){
-    const pl=makePlate(),h=PLATE_H/2+r*PLATE_H*1.03,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
+    const pl=makePlate(),h=PLATE_H/2+r*G.gap,tx=p.pS.x+rnd(-.05,.05),tz=p.pS.z+rnd(-.05,.05);pl.g.rotation.set(PI,rnd(6),0);pl.g.position.set(0,-2,0);pl.g.visible=false;GG.add(pl.g);
     p.stack.push(0);p.sm.push(pl);
-    tween(.3,t=>{pl.g.visible=true;const e=easeOut(t);pl.g.position.set(tx*e,h*e+1.2+Math.sin(t*PI)*1.6-1.2*e,tz*e);},(k%3===0)?()=>gs('deal'):null,.35+k*(demo?.012:.03));k++;
+    tween(.3,t=>{pl.g.visible=true;const e=easeOut(t);pl.g.position.set(tx*e,h*e+1.2+Math.sin(t*PI)*1.6-1.2*e,tz*e);},(k%Math.ceil(.09/dl)===0)?()=>gs('deal'):null,.35+k*dl);k++;
   }
   camForGame();camMode(demo);
   const start=Math.max(0,list.findIndex(p=>p.human));
-  after(.35+k*(demo?.012:.03)+.4,()=>{G.phase='play';setTurn(start);evaluate();});
+  after(.35+k*dl+.4,()=>{G.phase='play';setTurn(start);evaluate();});
   if(!demo){MUS.want='game';if(G.first||SAVE.told<4){VO.say('r_'+G.mode,0);SAVE.told++;persist();}G.first=false;}
 }
 
@@ -732,12 +740,18 @@ function flip(p){
     pl.g.position.copy(to);pl.g.quaternion.identity();p.open=pl;p.top=card;p.pileN++;G.flipping=false;
     gs('land');puff(to.x,.12,to.z,0xf3e2c0,6,1.6,.4);
     evaluate();nextTurn(idx);
+    for(const q of G.pend.splice(0)){if(G.phase!=='play')break;if(G.match>=0)claim(q);else wrong(q);}
   });
 }
 
+/* a toadstool answers every hit at once with a squash and a thump, whatever the game is doing.
+   While a plate is in the air the hit waits for it to land, so a quick eye is not punished for being early. */
 function ring(p){
-  if(!G.on||G.phase!=='play'||p.lock>0)return;
-  p.sh.press();p.an.set('ring');
+  if(!G.on||G.phase==='end')return;
+  p.sh.press();gs('hit');
+  if(G.phase!=='play')return;
+  p.an.set('ring');
+  if(G.flipping){if(!G.pend.includes(p))G.pend.push(p);return;}
   if(G.match>=0)claim(p);else wrong(p);
 }
 function claim(p){
@@ -753,9 +767,18 @@ function claim(p){
   if(G.claims===1||Math.random()<.5)say('y'+p.ai,0);else say('g'+(Math.random()*3|0),0);
   after(1.25+k*.16,()=>{if(id!==G.id)return;G.phase='play';if(p.stack.length)setTurn(idx);else nextTurn(idx);evaluate();});
 }
+/* a wrong ring: one plate from the own stack goes to every other player (from the won plates once the stack is empty).
+   The toadstool stays live; hammering on it costs at most one round of plates every 1.2 seconds. */
 function wrong(p){
-  BELL.ring('#8a8a8a',false);gs('bonk');p.lock=2.6;p.an.set('sad');floatText(pick(T.wrong),p.pA.x,2.6,p.pA.z,'bad');
-  if(p.score>0){p.score--;badge(p,true);}
+  BELL.ring('#8a8a8a',false);gs('bonk');
+  if(p.lock>0)return;
+  p.lock=1.2;p.an.set('sad');floatText(pick(T.wrong),p.pA.x,2.6,p.pA.z,'bad');
+  const id=G.id,idx=G.players.indexOf(p);let k=0;
+  for(const q of G.players){if(q===p)continue;
+    if(p.stack.length){p.stack.pop();const pl=p.sm.pop(),from=pl.g.position.clone(),to=q.pA.clone();to.y=1.1;q.score++;
+      tween(.5,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*2.2;pl.g.scale.setScalar(1-e*.7);},()=>{GG.remove(pl.g);if(id!==G.id)return;gs('count',0);badge(q,true);},k*.12);k++;}
+    else if(p.score>0){p.score--;q.score++;badge(p,true);badge(q,true);}}
+  if(G.turn===idx&&!p.stack.length&&!G.flipping)nextTurn(idx);
   if(p.human&&!VO.busy())say(pick(['x0','x1']),0);
 }
 function endGame(){
@@ -769,7 +792,7 @@ function endGame(){
 
 function gameUpdate(dt,T){
   BELL.update(dt);
-  for(const p of G.players){p.an.update(dt,T);const lk=p.lock>0;p.sh.update(dt,lk);p.sh.cm.color.lerp(lk?_c.set(0x8a8a8a):C(ANIMALS[p.ai].c),.2);}
+  for(const p of G.players){p.an.update(dt,T);p.sh.update(dt,false);}
   if(!G.on||G.paused)return;
   G.clock+=dt;tweensUpdate(dt);
   const pls=G.players,cur=pls[G.turn];
@@ -789,7 +812,7 @@ function overlayUpdate(T){
   for(const p of G.players){const s=toScreen(p.bp.x,.4,p.bp.z);if(!p.bw){p.bw=p.badge.offsetWidth/2+6;p.bh=p.badge.offsetHeight/2+6;}   // a badge never leaves the screen
     const x=clamp(s.x,p.bw,W-p.bw),y=clamp(s.y,p.bh,H-p.bh);p.badge.style.transform='translate(-50%,-50%) translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+(p.flip?180:0)+'deg)';}
   const cur=G.players[G.turn],h=$('hand'),show=!!cur&&cur.human&&G.on&&!G.demo&&!G.paused&&G.phase==='play'&&G.idleT>2.2&&!G.flipping;
-  if(show){const s=toScreen(cur.pS.x,1.2+cur.stack.length*PLATE_H,cur.pS.z),b=Math.sin(T*5)*8;h.style.transform='translate(-50%,-50%) translate('+s.x.toFixed(1)+'px,'+(s.y+(cur.flip?-b:b)).toFixed(1)+'px) rotate('+(cur.flip?0:180)+'deg)';}
+  if(show){const s=toScreen(cur.pS.x,1.2+cur.stack.length*G.gap,cur.pS.z),b=Math.sin(T*5)*8;h.style.transform='translate(-50%,-50%) translate('+s.x.toFixed(1)+'px,'+(s.y+(cur.flip?-b:b)).toFixed(1)+'px) rotate('+(cur.flip?0:180)+'deg)';}
   h.hidden=!show;
 }
 /* a finger went down at x,y: the nearest stack or toadstool of a child counts */
@@ -810,7 +833,7 @@ const click=(id,fn)=>$(id).addEventListener('click',()=>{initAudio();sfx('ui');f
 
 function toTitle(){
   mode='title';MUS.want='title';MUS.soft=1;VO.stop();newGame(true);show('title');logoInto($('tLogo'),'Berry Bell',6);
-  $('tSub').textContent=T.sub;$('tPlay').textContent='▶ '+T.play;$('tSet').textContent='⚙ '+T.parents;$('tVer').textContent='v'+VERSION+(BUILT?'  ·  '+BUILT:'');
+  $('tSub').textContent=T.sub;$('tPlay').textContent='▶ '+T.play;$('tSet').setAttribute('aria-label',T.hold);$('tVer').textContent='v'+VERSION+(BUILT?'  ·  '+BUILT:'');
 }
 function openSetup(){
   mode='setup';show('setup');$('uH').textContent=T.who;$('uBack').textContent=T.back;$('uGo').textContent='▶ '+T.go;
@@ -839,11 +862,10 @@ function showResult(win){
     r.innerHTML='<span class="e">'+ANIMALS[p.ai].e+'</span><span class="n">'+T.names[p.ai]+'</span><span class="s">'+p.score+' 🍽️</span>';rows.append(r);setTimeout(()=>{if(mode==='result')sfx('star',2-Math.min(2,i));},250+i*180);});
   $('rAgain').textContent='▶ '+T.again;$('rMenu').textContent=T.menu;
 }
-function pause(){if(mode!=='play'||!G.on)return;G.paused=true;mode='pause';show('pause');$('pH').textContent=T.paused;$('pResume').textContent='▶ '+T.resume;$('pSet').textContent=T.settings;$('pQuit').textContent=T.quit;$('pVer').textContent='v'+VERSION;if(AC)AC.suspend();}
+function pause(){if(mode!=='play'||!G.on)return;G.paused=true;mode='pause';show('pause');$('pH').textContent=T.paused;$('pResume').textContent='▶ '+T.resume;$('pQuit').textContent=T.quit;$('pVer').textContent='v'+VERSION;if(AC)AC.suspend();}
 function resume(){if(AC)AC.resume();G.paused=false;mode='play';show(null);}
-let setBack='title';
-function openSettings(from){
-  setBack=from;show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'');const l=$('sList');l.innerHTML='';
+function openSettings(){
+  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'');const l=$('sList');l.innerHTML='';
   const row=(label,get,flip)=>{const r=document.createElement('div');r.className='srow';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const up=()=>{const v=get();b.textContent=v===true?T.on:v===false?T.off:v;b.className=v===false?'off':'';};b.addEventListener('click',()=>{initAudio();flip();persist();up();sfx('ui');});up();r.append(s,b);l.append(r);};
   row(T.len,()=>T.lens[SAVE.len],()=>{SAVE.len=(SAVE.len+1)%3;});
   row(T.cpu,()=>T.cpus[SAVE.cpu],()=>{SAVE.cpu=(SAVE.cpu+1)%3;});
@@ -854,15 +876,18 @@ function openSettings(from){
   row(T.voice,()=>SAVE.voice,()=>{SAVE.voice=!SAVE.voice;if(!SAVE.voice)VO.stop();else VO.keep();});
   row(T.lang,()=>LANG==='de'?'Deutsch':'English',()=>{SAVE.lang=LANG==='de'?'en':'de';persist();location.reload();});
 }
-click('tPlay',openSetup);click('tSet',()=>openSettings('title'));
+click('tPlay',openSetup);
+/* the settings are for parents: only holding the gear for three seconds opens them, a tap does nothing */
+{const b=$('tSet');let t=0;const off=()=>{clearTimeout(t);t=0;b.classList.remove('on');};
+  b.addEventListener('pointerdown',()=>{off();b.classList.add('on');t=setTimeout(()=>{off();if(mode==='title'){sfx('ui');openSettings();}},3000);});
+  for(const e of ['pointerup','pointercancel','pointerleave'])b.addEventListener(e,off);}
 click('uBack',()=>{VO.stop();mode='title';show('title');});
 $('uGo').addEventListener('click',()=>{initAudio();sfx('ui');VO.stop();startGame();});
 click('rAgain',()=>{VO.stop();startGame();});click('rMenu',toTitle);
 $('hPause').addEventListener('click',e=>{e.stopPropagation();initAudio();pause();});
 $('pResume').addEventListener('click',()=>{resume();sfx('ui');});
-$('pSet').addEventListener('click',()=>{if(AC)AC.resume();sfx('ui');openSettings('pause');});
 $('pQuit').addEventListener('click',()=>{if(AC)AC.resume();sfx('ui');toTitle();});
-$('sBack').addEventListener('click',()=>{sfx('ui');if(setBack==='pause'){show('pause');if(AC)AC.suspend();}else show('title');});
+$('sBack').addEventListener('click',()=>{sfx('ui');show('title');});
 
 /* ---------- input: every finger counts on its own, so two children can tap at the same moment ---------- */
 window.addEventListener('pointerdown',e=>{initAudio();if(mode==='play'&&e.target===cv)tapAt(e.clientX,e.clientY);});

@@ -30,6 +30,7 @@ const SFX={
   land(){tone(190,.09,'sine',.22,0,110);noise(.05,.07,2200,1.5,0,'bandpass');},
   /* the bell: a bright strike with a long shimmer */
   ding(){[[1568,1.3,.3],[2349,1,.16],[3136,.8,.1],[4699,.5,.05]].forEach(p=>tone(p[0],p[1],'sine',p[2]));tone(784,.5,'triangle',.1);noise(.03,.12,6000,1,0,'highpass');},
+  hit(){tone(330,.1,'sine',.26,0,170);noise(.04,.07,1400,1,0,'bandpass');},
   bonk(){tone(230,.22,'triangle',.3,0,120);tone(160,.3,'sine',.25,.02,70);noise(.1,.08,500,1,0,'lowpass');},
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.18,.12+i*.08));tone(1319,.6,'triangle',.16,.46);},
   count(n){const f=587*Math.pow(2,Math.min(n||0,16)/12);tone(f,.1,'triangle',.2);tone(f*2,.12,'sine',.08,.03);},
