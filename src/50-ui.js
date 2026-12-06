@@ -12,15 +12,9 @@ function toTitle(){
 function openSetup(){
   mode='setup';show('setup');$('uH').textContent=T.who;$('uBack').textContent=T.back;$('uGo').textContent='▶ '+T.go;
   const box=$('uSeats');box.innerHTML='';
-  /* how quick the computer is: three pictures, only there while a computer sits at the table */
-  const cb=$('uCpu');cb.innerHTML='<span class="rb">🤖</span>';
-  const upC=()=>{const n=SAVE.seats.filter(x=>x>0).length;cb.classList.toggle('none',!(SAVE.seats.includes(1)||(n===1&&SAVE.seats.includes(2))));   /* a child alone gets a computer, so the choice shows then too */cb.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===SAVE.cpu));};
-  ['🐢','🐇','🐆'].forEach((e,j)=>{const b=document.createElement('button');b.className='lv';b.innerHTML='<span class="e">'+e+'</span>'+T.cpus[j];
-    b.addEventListener('click',()=>{initAudio();SAVE.cpu=j;persist();upC();sfx('seat',j);});cb.append(b);});
   ANIMALS.forEach((a,i)=>{const b=document.createElement('button');b.className='seat';b.style.setProperty('--c',a.c);
     const up=()=>{const s=SAVE.seats[i];b.classList.toggle('on',s>0);b.innerHTML='<span class="e">'+a.e+'</span><span class="st">'+(s===2?'🧒':s===1?'🤖':'💤')+'</span>'+T.names[i];};
-    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();upC();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
-  upC();
+    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
   VO.say('s0',0);
 }
 function startGame(){
@@ -39,10 +33,9 @@ function showResult(win){
 function pause(){if(mode!=='play'||!G.on)return;G.paused=true;mode='pause';show('pause');$('pH').textContent=T.paused;$('pResume').textContent='▶ '+T.resume;$('pQuit').textContent=T.quit;$('pVer').textContent='v'+VERSION;if(AC)AC.suspend();}
 function resume(){if(AC)AC.resume();G.paused=false;mode='play';show(null);}
 function openSettings(){
-  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'')+' · '+Math.round(FPS)+' fps · Q'+QUAL.lv;   /* frames per second and the picture quality the tablet settled on (0 best, 3 lowest) */const l=$('sList');l.innerHTML='';
+  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'')+' · '+Math.round(FPS)+' fps · Q'+QUAL.lv+' · L'+Math.round(SAVE.skill*100);   /* frames per second, the picture quality the tablet settled on (0 best, 3 lowest) and how quick the computer is right now (0 to 100) */const l=$('sList');l.innerHTML='';
   const row=(label,get,flip)=>{const r=document.createElement('div');r.className='srow';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const up=()=>{const v=get();b.textContent=v===true?T.on:v===false?T.off:v;b.className=v===false?'off':'';};b.addEventListener('click',()=>{initAudio();flip();persist();up();sfx('ui');});up();r.append(s,b);l.append(r);};
   row(T.len,()=>T.lens[SAVE.len],()=>{SAVE.len=(SAVE.len+1)%3;});
-  row(T.cpu,()=>T.cpus[SAVE.cpu],()=>{SAVE.cpu=(SAVE.cpu+1)%3;});
   row(T.seat,()=>T.seats[SAVE.side?0:1],()=>{SAVE.side=!SAVE.side;});
   row(T.hint,()=>SAVE.hint,()=>{SAVE.hint=!SAVE.hint;});
   row(T.sound,()=>SAVE.sound,()=>{SAVE.sound=!SAVE.sound;});

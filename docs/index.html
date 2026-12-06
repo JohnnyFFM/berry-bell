@@ -84,15 +84,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1d4a2c;touch-action
 .seat.on{background:var(--c);color:#fff;box-shadow:inset 0 -.3em 0 rgba(0,0,0,.16),0 .25em .6em rgba(0,0,0,.2)}
 .seat.on .e{filter:none;opacity:1;transform:scale(1.06)}
 @media (max-aspect-ratio:3/4){#uSeats{grid-template-columns:repeat(2,1fr)}.seat .e{font-size:clamp(34px,13vmin,70px)}}
-#uCpu{display:flex;justify-content:center;align-items:center;gap:clamp(6px,1.6vmin,14px);margin-top:1.6vh}
-#uCpu.none{visibility:hidden}
-#uCpu .rb{font-size:clamp(26px,6.5vmin,48px);line-height:1}
-.lv{border:0;border-radius:18px;padding:.2em 1em .3em;min-width:5.2em;background:#efe4d0;color:#8a7a62;cursor:pointer;font-family:'Lilita One','Nunito',sans-serif;font-size:clamp(12px,2.6vmin,19px);
   box-shadow:inset 0 -.3em 0 rgba(0,0,0,.08);transition:transform .08s,background .15s}
-.lv:active{transform:scale(.95)}
-.lv .e{display:block;font-size:clamp(24px,6vmin,46px);line-height:1.2;filter:grayscale(1);opacity:.45}
-.lv.on{background:#31b35a;color:#fff;box-shadow:inset 0 -.3em 0 rgba(0,0,0,.16),0 .25em .6em rgba(0,0,0,.2)}
-.lv.on .e{filter:none;opacity:1}
 .shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
 
@@ -157,7 +149,6 @@ body.icon #vig,body.icon #splash{display:none}
   <div class="panel wide pop">
     <h2 id="uH"></h2>
     <div id="uSeats"></div>
-    <div id="uCpu"></div>
     <div class="row"><button class="btn" id="uBack"></button><button class="btn big" id="uGo"></button></div>
   </div>
 </div>
@@ -206,7 +197,7 @@ body.icon #vig,body.icon #splash{display:none}
 <script src="three.min.js"></script>
 <script>
 'use strict';
-const VERSION='0.1.9',BUILT='2026-12-06 13:13 UTC';
+const VERSION='0.2.0',BUILT='2026-12-06 13:18 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -215,10 +206,12 @@ const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3),easeIO=t=>{t=clamp(t,0,1);return t
 const ANDROID=/Android/i.test(navigator.userAgent);
 
 /* ---------- saved state ----------
-   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. cpu 0..2 how quick the computer rings (easy, normal, quick; chosen on the who-is-playing screen).
+   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. skill 0..1 how quick the computer rings (0 slowest); the game moves it by itself, up when the children win and down when they lose.
    side: two children sit next to each other (true) or across the table (false). hint: matching fruit wiggles after a while. */
 const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('berryBell1')||'{}')||{};}catch(e){}
-  return Object.assign({seats:[2,1,0,0],len:1,cpu:0,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);})();
+  const v=Object.assign({seats:[2,1,0,0],len:1,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);
+  if(typeof v.skill!=='number'||!(v.skill>=0&&v.skill<=1))v.skill=[.31,.66,1][v.cpu|0]||.31;   /* versions before 0.2 had three fixed speeds; the one chosen there is where the game starts from */
+  delete v.cpu;return v;})();
 const persist=()=>{try{localStorage.setItem('berryBell1',JSON.stringify(SAVE));}catch(e){}};
 const LANG=(()=>{const q=(location.search.match(/[?&]lang=([a-z]{2})/)||[])[1];
   for(const l of [q,SAVE.lang].concat(navigator.languages||[navigator.language||'en'])){const c=String(l||'').slice(0,2).toLowerCase();if(c==='en'||c==='de')return c;}return 'en';})();
@@ -231,13 +224,13 @@ const TXT={
 en:{play:'Play',settings:'Settings',sub:'The speedy fruit and bell game',back:'Back',again:'Play again',menu:'Menu',go:"Let's go!",
   who:'Who is playing?',need2:'Tap an animal, please',modes:['Two the same','Exactly five'],
   paused:'Pause',resume:'Keep playing',quit:'Stop game',sound:'Sound',music:'Music',voice:'Voice',lang:'Language',on:'On',off:'Off',
-  len:'Game length',lens:['Short','Medium','Long'],cpu:'Computer rings',cpus:['Easy','Normal','Quick'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
+  len:'Game length',lens:['Short','Medium','Long'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
   names:['Fox','Frog','Piggy','Birdie'],wins:'wins!',tie:'A draw!',right:['Right!','Super!','Great!'],wrong:['Oops!','Too early!'],
   plates:'plates',presentsBy:'presents',tap:'Tap to start',hold:'Parents: press and hold for 3 seconds'},
 de:{play:'Spielen',settings:'Einstellungen',sub:'Das flinke Früchte-Glockenspiel',back:'Zurück',again:'Nochmal',menu:'Menü',go:'Los geht’s!',
   who:'Wer spielt mit?',need2:'Bitte ein Tier antippen',modes:['Zwei gleiche','Genau fünf'],
   paused:'Pause',resume:'Weiterspielen',quit:'Spiel beenden',sound:'Töne',music:'Musik',voice:'Stimme',lang:'Sprache',on:'An',off:'Aus',
-  len:'Spiellänge',lens:['Kurz','Mittel','Lang'],cpu:'Computer klingelt',cpus:['Leicht','Normal','Flink'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
+  len:'Spiellänge',lens:['Kurz','Mittel','Lang'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
   names:['Fuchs','Frosch','Schweinchen','Vogel'],wins:'gewinnt!',tie:'Unentschieden!',right:['Richtig!','Super!','Klasse!'],wrong:['Ups!','Zu früh!'],
   plates:'Teller',presentsBy:'präsentiert',tap:'Tippen zum Starten',hold:'Eltern: 3 Sekunden gedrückt halten'}};
 const T=TXT[LANG];
@@ -672,9 +665,11 @@ const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
 const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
-/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. On easy the hint (3.2 s) just about hops first; quick is for grown-ups */
-const CPU_T=[[3.4,5.4],[1.7,2.9],[.9,1.6]];
-const cpuT=()=>CPU_T[G.demo?1:clamp(SAVE.cpu|0,0,2)];
+/* how many seconds the computer takes to ring once five lie on the table. It follows SAVE.skill: 6 to 9 seconds at 0, about 1 to 1.5 at 1.
+   The game sets the skill by itself (learn): every ring and every game a child wins makes the computer a little quicker, every one the computer wins makes it slower.
+   The steps down are larger than the steps up, so it settles where the children win about five rings of eight. */
+const cpuT=()=>{const m=7.5*Math.pow(1.25/7.5,G.demo?.66:SAVE.skill);return [m*.8,m*1.2];};
+function learn(d){if(G.demo||!G.players.some(p=>p.human)||!G.players.some(p=>!p.human))return;SAVE.skill=clamp(SAVE.skill+d,0,1);persist();}
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
 
@@ -721,7 +716,7 @@ function newGame(demo){
 function evaluate(){
   const m=RULES.match(G.mode,G.players.map(p=>p.top));G.match=m;G.matchT=0;G.hinted=false;G.endT=0;
   const sp=cpuT();
-  for(const p of G.players){p.ringAt=0;if(p.human)continue;if(m>=0)p.ringAt=G.clock+rnd(sp[0],sp[1]);else if(!G.demo&&SAVE.cpu<2&&Math.random()<.03)p.ringAt=G.clock+rnd(1.1,1.9);}
+  for(const p of G.players){p.ringAt=0;if(p.human)continue;if(m>=0)p.ringAt=G.clock+rnd(sp[0],sp[1]);else if(!G.demo&&SAVE.skill<.8&&Math.random()<.03)p.ringAt=G.clock+rnd(1.1,1.9);}
 }
 function setTurn(j){G.turn=j;G.idleT=0;G.players.forEach((p,i)=>{p.an.turn=i===j;p.badge.classList.toggle('turn',i===j);});
   if(j>=0&&!G.players[j].human)G.players[j].flipAt=G.clock+rnd(1,1.7)*(G.demo?.7:1);}
@@ -762,7 +757,7 @@ function claim(p){
   let total=0,k=0;
   for(const q of G.players){q.ringAt=0;if(!q.open)continue;total+=q.pileN;const pl=q.open,from=pl.g.position.clone(),to=p.pA.clone(),kk=k;to.y=1.1;q.open=null;q.top=null;q.pileN=0;
     tween(.55,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*2.4;pl.g.scale.setScalar(1-e*.7);pl.g.rotation.y+=.22;},()=>{GG.remove(pl.g);if(id!==G.id)return;gs('count',kk*2);burst(to.x,1.4,to.z,col,10,3,.45);},.3+k*.16);k++;}
-  G.match=-1;G.claims++;
+  G.match=-1;G.claims++;learn(p.human?.03:-.05);
   after(.3,()=>p.an.set('cheer'));
   after(.45+k*.16,()=>{if(id!==G.id)return;p.score+=total;badge(p,true);floatText('+'+total,p.pA.x,2.6,p.pA.z,'good');});
   floatText(pick(T.right),0,2.2,0,'big');
@@ -787,6 +782,7 @@ function endGame(){
   G.phase='end';setTurn(-1);const id=G.id;
   if(G.demo){after(2.5,()=>{if(id===G.id)newGame(true);});return;}
   const max=Math.max(...G.players.map(p=>p.score)),win=G.players.filter(p=>p.score===max);
+  if(win.every(p=>p.human))learn(.06);else if(win.every(p=>!p.human))learn(-.1);
   for(const p of win){p.an.set('cheer');after(1.5,()=>p.an.set('cheer'));burst(p.pA.x,2,p.pA.z,ANIMALS[p.ai].c,40,6,.6);}
   sfx('fanfare');VO.say(win.length===1?'w'+win[0].ai:'wt',0);MUS.want='title';
   after(2.2,()=>{if(id===G.id)showResult(win);});
@@ -840,15 +836,9 @@ function toTitle(){
 function openSetup(){
   mode='setup';show('setup');$('uH').textContent=T.who;$('uBack').textContent=T.back;$('uGo').textContent='▶ '+T.go;
   const box=$('uSeats');box.innerHTML='';
-  /* how quick the computer is: three pictures, only there while a computer sits at the table */
-  const cb=$('uCpu');cb.innerHTML='<span class="rb">🤖</span>';
-  const upC=()=>{const n=SAVE.seats.filter(x=>x>0).length;cb.classList.toggle('none',!(SAVE.seats.includes(1)||(n===1&&SAVE.seats.includes(2))));   /* a child alone gets a computer, so the choice shows then too */cb.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===SAVE.cpu));};
-  ['🐢','🐇','🐆'].forEach((e,j)=>{const b=document.createElement('button');b.className='lv';b.innerHTML='<span class="e">'+e+'</span>'+T.cpus[j];
-    b.addEventListener('click',()=>{initAudio();SAVE.cpu=j;persist();upC();sfx('seat',j);});cb.append(b);});
   ANIMALS.forEach((a,i)=>{const b=document.createElement('button');b.className='seat';b.style.setProperty('--c',a.c);
     const up=()=>{const s=SAVE.seats[i];b.classList.toggle('on',s>0);b.innerHTML='<span class="e">'+a.e+'</span><span class="st">'+(s===2?'🧒':s===1?'🤖':'💤')+'</span>'+T.names[i];};
-    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();upC();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
-  upC();
+    b.addEventListener('click',()=>{initAudio();SAVE.seats[i]=[2,0,1][SAVE.seats[i]];persist();up();sfx('seat',SAVE.seats[i]);});up();box.append(b);});
   VO.say('s0',0);
 }
 function startGame(){
@@ -867,10 +857,9 @@ function showResult(win){
 function pause(){if(mode!=='play'||!G.on)return;G.paused=true;mode='pause';show('pause');$('pH').textContent=T.paused;$('pResume').textContent='▶ '+T.resume;$('pQuit').textContent=T.quit;$('pVer').textContent='v'+VERSION;if(AC)AC.suspend();}
 function resume(){if(AC)AC.resume();G.paused=false;mode='play';show(null);}
 function openSettings(){
-  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'')+' · '+Math.round(FPS)+' fps · Q'+QUAL.lv;   /* frames per second and the picture quality the tablet settled on (0 best, 3 lowest) */const l=$('sList');l.innerHTML='';
+  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'')+' · '+Math.round(FPS)+' fps · Q'+QUAL.lv+' · L'+Math.round(SAVE.skill*100);   /* frames per second, the picture quality the tablet settled on (0 best, 3 lowest) and how quick the computer is right now (0 to 100) */const l=$('sList');l.innerHTML='';
   const row=(label,get,flip)=>{const r=document.createElement('div');r.className='srow';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const up=()=>{const v=get();b.textContent=v===true?T.on:v===false?T.off:v;b.className=v===false?'off':'';};b.addEventListener('click',()=>{initAudio();flip();persist();up();sfx('ui');});up();r.append(s,b);l.append(r);};
   row(T.len,()=>T.lens[SAVE.len],()=>{SAVE.len=(SAVE.len+1)%3;});
-  row(T.cpu,()=>T.cpus[SAVE.cpu],()=>{SAVE.cpu=(SAVE.cpu+1)%3;});
   row(T.seat,()=>T.seats[SAVE.side?0:1],()=>{SAVE.side=!SAVE.side;});
   row(T.hint,()=>SAVE.hint,()=>{SAVE.hint=!SAVE.hint;});
   row(T.sound,()=>SAVE.sound,()=>{SAVE.sound=!SAVE.sound;});

@@ -9,9 +9,11 @@ const SEATING={side:[0,0,['SW','SE'],['SW','SE','N'],['SW','SE','NE','NW']],opp:
 const seatPos=(a,r,side)=>new THREE.Vector3(Math.sin(a)*r+Math.cos(a)*side,0,Math.cos(a)*r-Math.sin(a)*side);
 const GG=new THREE.Group();scene.add(GG);
 const G={on:false,demo:false,id:0,players:[],turn:-1,phase:'idle',mode:'five',match:-1,matchT:0,hinted:false,hintSaid:false,paused:false,flipping:false,idleT:0,endT:0,clock:0,claims:0,first:true};
-/* how many seconds the computer takes to ring once five lie on the table: easy, normal, quick. On easy the hint (3.2 s) just about hops first; quick is for grown-ups */
-const CPU_T=[[3.4,5.4],[1.7,2.9],[.9,1.6]];
-const cpuT=()=>CPU_T[G.demo?1:clamp(SAVE.cpu|0,0,2)];
+/* how many seconds the computer takes to ring once five lie on the table. It follows SAVE.skill: 6 to 9 seconds at 0, about 1 to 1.5 at 1.
+   The game sets the skill by itself (learn): every ring and every game a child wins makes the computer a little quicker, every one the computer wins makes it slower.
+   The steps down are larger than the steps up, so it settles where the children win about five rings of eight. */
+const cpuT=()=>{const m=7.5*Math.pow(1.25/7.5,G.demo?.66:SAVE.skill);return [m*.8,m*1.2];};
+function learn(d){if(G.demo||!G.players.some(p=>p.human)||!G.players.some(p=>!p.human))return;SAVE.skill=clamp(SAVE.skill+d,0,1);persist();}
 const gs=(n,a)=>{if(!G.demo)sfx(n,a);};
 const say=(id,how)=>{if(!G.demo)VO.say(id,how);};
 
@@ -58,7 +60,7 @@ function newGame(demo){
 function evaluate(){
   const m=RULES.match(G.mode,G.players.map(p=>p.top));G.match=m;G.matchT=0;G.hinted=false;G.endT=0;
   const sp=cpuT();
-  for(const p of G.players){p.ringAt=0;if(p.human)continue;if(m>=0)p.ringAt=G.clock+rnd(sp[0],sp[1]);else if(!G.demo&&SAVE.cpu<2&&Math.random()<.03)p.ringAt=G.clock+rnd(1.1,1.9);}
+  for(const p of G.players){p.ringAt=0;if(p.human)continue;if(m>=0)p.ringAt=G.clock+rnd(sp[0],sp[1]);else if(!G.demo&&SAVE.skill<.8&&Math.random()<.03)p.ringAt=G.clock+rnd(1.1,1.9);}
 }
 function setTurn(j){G.turn=j;G.idleT=0;G.players.forEach((p,i)=>{p.an.turn=i===j;p.badge.classList.toggle('turn',i===j);});
   if(j>=0&&!G.players[j].human)G.players[j].flipAt=G.clock+rnd(1,1.7)*(G.demo?.7:1);}
@@ -99,7 +101,7 @@ function claim(p){
   let total=0,k=0;
   for(const q of G.players){q.ringAt=0;if(!q.open)continue;total+=q.pileN;const pl=q.open,from=pl.g.position.clone(),to=p.pA.clone(),kk=k;to.y=1.1;q.open=null;q.top=null;q.pileN=0;
     tween(.55,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*2.4;pl.g.scale.setScalar(1-e*.7);pl.g.rotation.y+=.22;},()=>{GG.remove(pl.g);if(id!==G.id)return;gs('count',kk*2);burst(to.x,1.4,to.z,col,10,3,.45);},.3+k*.16);k++;}
-  G.match=-1;G.claims++;
+  G.match=-1;G.claims++;learn(p.human?.03:-.05);
   after(.3,()=>p.an.set('cheer'));
   after(.45+k*.16,()=>{if(id!==G.id)return;p.score+=total;badge(p,true);floatText('+'+total,p.pA.x,2.6,p.pA.z,'good');});
   floatText(pick(T.right),0,2.2,0,'big');
@@ -124,6 +126,7 @@ function endGame(){
   G.phase='end';setTurn(-1);const id=G.id;
   if(G.demo){after(2.5,()=>{if(id===G.id)newGame(true);});return;}
   const max=Math.max(...G.players.map(p=>p.score)),win=G.players.filter(p=>p.score===max);
+  if(win.every(p=>p.human))learn(.06);else if(win.every(p=>!p.human))learn(-.1);
   for(const p of win){p.an.set('cheer');after(1.5,()=>p.an.set('cheer'));burst(p.pA.x,2,p.pA.z,ANIMALS[p.ai].c,40,6,.6);}
   sfx('fanfare');VO.say(win.length===1?'w'+win[0].ai:'wt',0);MUS.want='title';
   after(2.2,()=>{if(id===G.id)showResult(win);});

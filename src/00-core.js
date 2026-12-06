@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.1.9',BUILT='2026-12-06 13:13 UTC';
+const VERSION='0.2.0',BUILT='2026-12-06 13:18 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -8,10 +8,12 @@ const easeOut=t=>1-Math.pow(1-clamp(t,0,1),3),easeIO=t=>{t=clamp(t,0,1);return t
 const ANDROID=/Android/i.test(navigator.userAgent);
 
 /* ---------- saved state ----------
-   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. cpu 0..2 how quick the computer rings (easy, normal, quick; chosen on the who-is-playing screen).
+   seats: one entry per animal, 0 not playing, 1 computer, 2 child. len 0..2 game length. skill 0..1 how quick the computer rings (0 slowest); the game moves it by itself, up when the children win and down when they lose.
    side: two children sit next to each other (true) or across the table (false). hint: matching fruit wiggles after a while. */
 const SAVE=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('berryBell1')||'{}')||{};}catch(e){}
-  return Object.assign({seats:[2,1,0,0],len:1,cpu:0,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);})();
+  const v=Object.assign({seats:[2,1,0,0],len:1,side:true,hint:true,sound:true,music:true,voice:true,lang:'',told:0},s);
+  if(typeof v.skill!=='number'||!(v.skill>=0&&v.skill<=1))v.skill=[.31,.66,1][v.cpu|0]||.31;   /* versions before 0.2 had three fixed speeds; the one chosen there is where the game starts from */
+  delete v.cpu;return v;})();
 const persist=()=>{try{localStorage.setItem('berryBell1',JSON.stringify(SAVE));}catch(e){}};
 const LANG=(()=>{const q=(location.search.match(/[?&]lang=([a-z]{2})/)||[])[1];
   for(const l of [q,SAVE.lang].concat(navigator.languages||[navigator.language||'en'])){const c=String(l||'').slice(0,2).toLowerCase();if(c==='en'||c==='de')return c;}return 'en';})();
@@ -24,13 +26,13 @@ const TXT={
 en:{play:'Play',settings:'Settings',sub:'The speedy fruit and bell game',back:'Back',again:'Play again',menu:'Menu',go:"Let's go!",
   who:'Who is playing?',need2:'Tap an animal, please',modes:['Two the same','Exactly five'],
   paused:'Pause',resume:'Keep playing',quit:'Stop game',sound:'Sound',music:'Music',voice:'Voice',lang:'Language',on:'On',off:'Off',
-  len:'Game length',lens:['Short','Medium','Long'],cpu:'Computer rings',cpus:['Easy','Normal','Quick'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
+  len:'Game length',lens:['Short','Medium','Long'],seat:'Two children sit',seats:['Side by side','Face to face'],hint:'Show a hint',
   names:['Fox','Frog','Piggy','Birdie'],wins:'wins!',tie:'A draw!',right:['Right!','Super!','Great!'],wrong:['Oops!','Too early!'],
   plates:'plates',presentsBy:'presents',tap:'Tap to start',hold:'Parents: press and hold for 3 seconds'},
 de:{play:'Spielen',settings:'Einstellungen',sub:'Das flinke Früchte-Glockenspiel',back:'Zurück',again:'Nochmal',menu:'Menü',go:'Los geht’s!',
   who:'Wer spielt mit?',need2:'Bitte ein Tier antippen',modes:['Zwei gleiche','Genau fünf'],
   paused:'Pause',resume:'Weiterspielen',quit:'Spiel beenden',sound:'Töne',music:'Musik',voice:'Stimme',lang:'Sprache',on:'An',off:'Aus',
-  len:'Spiellänge',lens:['Kurz','Mittel','Lang'],cpu:'Computer klingelt',cpus:['Leicht','Normal','Flink'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
+  len:'Spiellänge',lens:['Kurz','Mittel','Lang'],seat:'Zwei Kinder sitzen',seats:['Nebeneinander','Gegenüber'],hint:'Hilfe zeigen',
   names:['Fuchs','Frosch','Schweinchen','Vogel'],wins:'gewinnt!',tie:'Unentschieden!',right:['Richtig!','Super!','Klasse!'],wrong:['Ups!','Zu früh!'],
   plates:'Teller',presentsBy:'präsentiert',tap:'Tippen zum Starten',hold:'Eltern: 3 Sekunden gedrückt halten'}};
 const T=TXT[LANG];

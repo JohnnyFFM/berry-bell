@@ -7,12 +7,12 @@ A quick 3D reaction game for small children, for one to four players on one tabl
 It can be installed as an app from the browser menu ("Install" / "Add to Home Screen") and then runs fullscreen and offline.
 
 - Ring when exactly five of one fruit lie on the table, counted over all open plates
-- Every animal is a child, the computer, or not playing; a child alone gets a computer to play against. The computer comes in three speeds (turtle, rabbit, cheetah), picked on the same screen: the turtle waits three and a half to five and a half seconds before it rings, the cheetah about one. Two children can sit side by side or face to face; every finger counts on its own, so both can tap at the same moment
+- Every animal is a child, the computer, or not playing; a child alone gets a computer to play against. The computer sets its own speed: every ring and every game a child wins makes it a little quicker, every one the computer wins makes it slower, between about one second and six to nine seconds before it rings. Two children can sit side by side or face to face; every finger counts on its own, so both can tap at the same moment
 - Nobody drops out: a right ring wins all open plates, a wrong one hands a plate from the own stack to every other player. A toadstool answers every hit at once and can be hit without a break. Whoever has collected the most plates when the stacks are empty wins
 - After a few seconds the matching fruit starts to hop, so the youngest get their chance (can be switched off)
 - English and German, with spoken lines, so no reading is needed
 
-Settings for parents (hold the small gear on the title screen for three seconds): game length, how quickly the computer rings, seating, hint, sound, music, voice, language.
+Settings for parents (hold the small gear on the title screen for three seconds): game length, seating, hint, sound, music, voice, language.
 
 ## Development
 
