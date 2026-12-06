@@ -1,6 +1,6 @@
 /* ---------- the game: seats, turns, flipping plates, ringing ---------- */
 const TW=[];
-function tween(dur,fn,done,delay){TW.push({t:-(delay||0),dur,fn,done});}
+function tween(dur,fn,done,delay){const w={t:-(delay||0),dur,fn,done};TW.push(w);return w;}
 function after(sec,fn){tween(sec,()=>{},fn);}
 function tweensUpdate(dt){for(let i=TW.length-1;i>=0;i--){const w=TW[i];w.t+=dt;if(w.t<0)continue;const k=w.dur>0?Math.min(1,w.t/w.dur):1;w.fn(k);if(k>=1){const j=TW.indexOf(w);if(j>=0)TW.splice(j,1);if(w.done)w.done();}}}
 
@@ -41,7 +41,7 @@ function newGame(demo){
   });
   /* play goes clockwise as seen from above */
   list.sort((p,q)=>((q.a+PI*2)%(PI*2))-((p.a+PI*2)%(PI*2)));
-  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;G.pend=[];
+  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;G.land=null;
   $('seats').hidden=!!demo;
   /* deal: the plates fly out of the middle onto the stacks */
   let k=0;for(let r=0;r<per;r++)for(const p of list){
@@ -70,28 +70,30 @@ function flip(p){
   const from=pl.g.position.clone(),to=p.pO.clone();to.y=PLATE_H/2;
   const dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1,axis=new THREE.Vector3(dz/l,0,-dx/l),f=dressPlate(pl,card);f.visible=false;
   gs('flip');
-  tween(.44,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*1.7+PLATE_H*1.2;
-    pl.g.quaternion.setFromAxisAngle(axis,PI*(1-e));f.visible=e>.5;f.scale.setScalar(.6+.4*back(clamp((t-.5)*2,0,1)));},()=>{
-    if(id!==G.id)return;
+  /* the new plate counts from the moment it leaves the stack, not when it has landed: whoever rings while it is in the air is judged by the new table */
+  p.top=card;evaluate();
+  const land=()=>{if(G.land!==land)return;G.land=null;const j=TW.indexOf(tw);if(j>=0)TW.splice(j,1);if(id!==G.id)return;
     if(p.open)GG.remove(p.open.g);
-    pl.g.position.copy(to);pl.g.quaternion.identity();p.open=pl;p.top=card;p.pileN++;G.flipping=false;
-    gs('land');puff(to.x,.12,to.z,0xf3e2c0,6,1.6,.4);
-    evaluate();nextTurn(idx);
-    for(const q of G.pend.splice(0)){if(G.phase!=='play')break;if(G.match>=0)claim(q);else wrong(q);}
+    pl.g.position.copy(to);pl.g.quaternion.identity();f.visible=true;f.scale.setScalar(1);p.open=pl;p.pileN++;G.flipping=false;
+    gs('land');puff(to.x,.12,to.z,0xf3e2c0,6,1.6,.4);};
+  G.land=land;
+  const tw=tween(.44,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*1.7+PLATE_H*1.2;
+    pl.g.quaternion.setFromAxisAngle(axis,PI*(1-e));f.visible=e>.5;f.scale.setScalar(.6+.4*back(clamp((t-.5)*2,0,1)));},()=>{
+    if(G.land!==land||id!==G.id)return;   /* a right ring has put the plate down already and decides who is next */
+    land();nextTurn(idx);
   });
 }
 
-/* a toadstool answers every hit at once with a squash and a thump, whatever the game is doing.
-   While a plate is in the air the hit waits for it to land, so a quick eye is not punished for being early. */
+/* a toadstool answers every hit at once with a squash and a thump, whatever the game is doing */
 function ring(p){
   if(!G.on||G.phase==='end')return;
   p.sh.press();gs('hit');
   if(G.phase!=='play')return;
   p.an.set('ring');
-  if(G.flipping){if(!G.pend.includes(p))G.pend.push(p);return;}
   if(G.match>=0)claim(p);else wrong(p);
 }
 function claim(p){
+  if(G.land)G.land();   /* a plate still in the air is put down at once and is won with the others */
   G.phase='claim';const col=ANIMALS[p.ai].c,idx=G.players.indexOf(p),id=G.id;
   BELL.ring(col,true);gs('ding');gs('win');burst(0,1.3,0,0xffe08a,44,6,.6);burst(0,1.3,0,col,24,4.5,.5);
   let total=0,k=0;

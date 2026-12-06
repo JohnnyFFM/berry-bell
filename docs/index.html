@@ -206,7 +206,7 @@ body.icon #vig,body.icon #splash{display:none}
 <script src="three.min.js"></script>
 <script>
 'use strict';
-const VERSION='0.1.8',BUILT='2026-12-06 13:10 UTC';
+const VERSION='0.1.9',BUILT='2026-12-06 13:13 UTC';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -663,7 +663,7 @@ if(typeof module!=='undefined')module.exports=RULES;
 
 /* ---------- the game: seats, turns, flipping plates, ringing ---------- */
 const TW=[];
-function tween(dur,fn,done,delay){TW.push({t:-(delay||0),dur,fn,done});}
+function tween(dur,fn,done,delay){const w={t:-(delay||0),dur,fn,done};TW.push(w);return w;}
 function after(sec,fn){tween(sec,()=>{},fn);}
 function tweensUpdate(dt){for(let i=TW.length-1;i>=0;i--){const w=TW[i];w.t+=dt;if(w.t<0)continue;const k=w.dur>0?Math.min(1,w.t/w.dur):1;w.fn(k);if(k>=1){const j=TW.indexOf(w);if(j>=0)TW.splice(j,1);if(w.done)w.done();}}}
 
@@ -704,7 +704,7 @@ function newGame(demo){
   });
   /* play goes clockwise as seen from above */
   list.sort((p,q)=>((q.a+PI*2)%(PI*2))-((p.a+PI*2)%(PI*2)));
-  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;G.pend=[];
+  G.players=list;G.on=true;G.phase='deal';G.turn=-1;G.match=-1;G.matchT=0;G.hinted=false;G.hintSaid=false;G.flipping=false;G.clock=0;G.endT=0;G.claims=0;G.land=null;
   $('seats').hidden=!!demo;
   /* deal: the plates fly out of the middle onto the stacks */
   let k=0;for(let r=0;r<per;r++)for(const p of list){
@@ -733,28 +733,30 @@ function flip(p){
   const from=pl.g.position.clone(),to=p.pO.clone();to.y=PLATE_H/2;
   const dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1,axis=new THREE.Vector3(dz/l,0,-dx/l),f=dressPlate(pl,card);f.visible=false;
   gs('flip');
-  tween(.44,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*1.7+PLATE_H*1.2;
-    pl.g.quaternion.setFromAxisAngle(axis,PI*(1-e));f.visible=e>.5;f.scale.setScalar(.6+.4*back(clamp((t-.5)*2,0,1)));},()=>{
-    if(id!==G.id)return;
+  /* the new plate counts from the moment it leaves the stack, not when it has landed: whoever rings while it is in the air is judged by the new table */
+  p.top=card;evaluate();
+  const land=()=>{if(G.land!==land)return;G.land=null;const j=TW.indexOf(tw);if(j>=0)TW.splice(j,1);if(id!==G.id)return;
     if(p.open)GG.remove(p.open.g);
-    pl.g.position.copy(to);pl.g.quaternion.identity();p.open=pl;p.top=card;p.pileN++;G.flipping=false;
-    gs('land');puff(to.x,.12,to.z,0xf3e2c0,6,1.6,.4);
-    evaluate();nextTurn(idx);
-    for(const q of G.pend.splice(0)){if(G.phase!=='play')break;if(G.match>=0)claim(q);else wrong(q);}
+    pl.g.position.copy(to);pl.g.quaternion.identity();f.visible=true;f.scale.setScalar(1);p.open=pl;p.pileN++;G.flipping=false;
+    gs('land');puff(to.x,.12,to.z,0xf3e2c0,6,1.6,.4);};
+  G.land=land;
+  const tw=tween(.44,t=>{const e=easeIO(t);pl.g.position.lerpVectors(from,to,e);pl.g.position.y+=Math.sin(t*PI)*1.7+PLATE_H*1.2;
+    pl.g.quaternion.setFromAxisAngle(axis,PI*(1-e));f.visible=e>.5;f.scale.setScalar(.6+.4*back(clamp((t-.5)*2,0,1)));},()=>{
+    if(G.land!==land||id!==G.id)return;   /* a right ring has put the plate down already and decides who is next */
+    land();nextTurn(idx);
   });
 }
 
-/* a toadstool answers every hit at once with a squash and a thump, whatever the game is doing.
-   While a plate is in the air the hit waits for it to land, so a quick eye is not punished for being early. */
+/* a toadstool answers every hit at once with a squash and a thump, whatever the game is doing */
 function ring(p){
   if(!G.on||G.phase==='end')return;
   p.sh.press();gs('hit');
   if(G.phase!=='play')return;
   p.an.set('ring');
-  if(G.flipping){if(!G.pend.includes(p))G.pend.push(p);return;}
   if(G.match>=0)claim(p);else wrong(p);
 }
 function claim(p){
+  if(G.land)G.land();   /* a plate still in the air is put down at once and is won with the others */
   G.phase='claim';const col=ANIMALS[p.ai].c,idx=G.players.indexOf(p),id=G.id;
   BELL.ring(col,true);gs('ding');gs('win');burst(0,1.3,0,0xffe08a,44,6,.6);burst(0,1.3,0,col,24,4.5,.5);
   let total=0,k=0;
@@ -865,7 +867,7 @@ function showResult(win){
 function pause(){if(mode!=='play'||!G.on)return;G.paused=true;mode='pause';show('pause');$('pH').textContent=T.paused;$('pResume').textContent='▶ '+T.resume;$('pQuit').textContent=T.quit;$('pVer').textContent='v'+VERSION;if(AC)AC.suspend();}
 function resume(){if(AC)AC.resume();G.paused=false;mode='play';show(null);}
 function openSettings(){
-  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'');const l=$('sList');l.innerHTML='';
+  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'')+' · '+Math.round(FPS)+' fps · Q'+QUAL.lv;   /* frames per second and the picture quality the tablet settled on (0 best, 3 lowest) */const l=$('sList');l.innerHTML='';
   const row=(label,get,flip)=>{const r=document.createElement('div');r.className='srow';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const up=()=>{const v=get();b.textContent=v===true?T.on:v===false?T.off:v;b.className=v===false?'off':'';};b.addEventListener('click',()=>{initAudio();flip();persist();up();sfx('ui');});up();r.append(s,b);l.append(r);};
   row(T.len,()=>T.lens[SAVE.len],()=>{SAVE.len=(SAVE.len+1)%3;});
   row(T.cpu,()=>T.cpus[SAVE.cpu],()=>{SAVE.cpu=(SAVE.cpu+1)%3;});
@@ -903,9 +905,9 @@ window.addEventListener('resize',resize);window.addEventListener('orientationcha
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- the loop ---------- */
-let pollen=0;
+let pollen=0,FPS=60;
 function frame(now){
-  requestAnimationFrame(frame);const raw=(now-lastT)/1000;lastT=now;if(document.hidden)return;const dt=Math.min(.05,raw);TT+=dt;QUAL.feed(Math.min(.1,raw));
+  requestAnimationFrame(frame);const raw=(now-lastT)/1000;lastT=now;if(document.hidden)return;const dt=Math.min(.1,raw);if(raw>0)FPS=lerp(FPS,1/raw,.03);TT+=dt;QUAL.feed(Math.min(.1,raw));
   music();
   if(G.demo&&!ICON)CAM.tyaw=Math.sin(TT*.17)*.6;
   gameUpdate(dt,TT);if(ICON){placeCam(50*DEG,.25,location.hash==='#iconm'?15:11,.7);cam.updateMatrixWorld();}else camUpdate(dt);overlayUpdate(TT);fliesUpdate(TT);

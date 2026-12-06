@@ -39,7 +39,7 @@ function showResult(win){
 function pause(){if(mode!=='play'||!G.on)return;G.paused=true;mode='pause';show('pause');$('pH').textContent=T.paused;$('pResume').textContent='▶ '+T.resume;$('pQuit').textContent=T.quit;$('pVer').textContent='v'+VERSION;if(AC)AC.suspend();}
 function resume(){if(AC)AC.resume();G.paused=false;mode='play';show(null);}
 function openSettings(){
-  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'');const l=$('sList');l.innerHTML='';
+  show('settings');$('sH').textContent=T.settings;$('sBack').textContent=T.back;$('sVer').textContent='Berry Bell v'+VERSION+(BUILT?' · '+BUILT:'')+' · '+Math.round(FPS)+' fps · Q'+QUAL.lv;   /* frames per second and the picture quality the tablet settled on (0 best, 3 lowest) */const l=$('sList');l.innerHTML='';
   const row=(label,get,flip)=>{const r=document.createElement('div');r.className='srow';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const up=()=>{const v=get();b.textContent=v===true?T.on:v===false?T.off:v;b.className=v===false?'off':'';};b.addEventListener('click',()=>{initAudio();flip();persist();up();sfx('ui');});up();r.append(s,b);l.append(r);};
   row(T.len,()=>T.lens[SAVE.len],()=>{SAVE.len=(SAVE.len+1)%3;});
   row(T.cpu,()=>T.cpus[SAVE.cpu],()=>{SAVE.cpu=(SAVE.cpu+1)%3;});
@@ -77,9 +77,9 @@ window.addEventListener('resize',resize);window.addEventListener('orientationcha
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- the loop ---------- */
-let pollen=0;
+let pollen=0,FPS=60;
 function frame(now){
-  requestAnimationFrame(frame);const raw=(now-lastT)/1000;lastT=now;if(document.hidden)return;const dt=Math.min(.05,raw);TT+=dt;QUAL.feed(Math.min(.1,raw));
+  requestAnimationFrame(frame);const raw=(now-lastT)/1000;lastT=now;if(document.hidden)return;const dt=Math.min(.1,raw);if(raw>0)FPS=lerp(FPS,1/raw,.03);TT+=dt;QUAL.feed(Math.min(.1,raw));
   music();
   if(G.demo&&!ICON)CAM.tyaw=Math.sin(TT*.17)*.6;
   gameUpdate(dt,TT);if(ICON){placeCam(50*DEG,.25,location.hash==='#iconm'?15:11,.7);cam.updateMatrixWorld();}else camUpdate(dt);overlayUpdate(TT);fliesUpdate(TT);
